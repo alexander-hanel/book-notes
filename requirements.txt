@@ -1,0 +1,2 @@
+# Only needed for the Python build tools. editor.html needs no installation.
+PyYAML>=6.0.2,<7

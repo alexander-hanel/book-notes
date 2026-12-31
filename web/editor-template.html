@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Book reference editor</title>
+  <style>{{EDITOR_CSS}}</style>
+</head>
+<body>
+  <header class="editor-header">
+    <div><h1>Book reference editor</h1><p>Add your notes and resources, then export a file.</p></div>
+    <div class="file-actions">
+      <button type="button" id="new-book">New book</button>
+      <button type="button" id="open-config">Open file</button>
+      <input type="file" id="config-file" accept=".yaml,.yml,.html,.htm" hidden>
+      <label class="sr-only" for="export-format">Export format</label>
+      <select id="export-format"><option value="yaml">YAML config</option><option value="html">HTML page</option></select>
+      <button type="button" id="download" class="primary">Download</button>
+    </div>
+  </header>
+  <div class="editor-status"><span id="save-status" role="status">Loading…</span><button type="button" id="undo" hidden>Undo</button><span id="file-status" role="status"></span></div>
+  <noscript><p class="notice">JavaScript must be enabled to use the editor.</p></noscript>
+  <main class="workspace">
+    <section class="form-pane" aria-label="Edit book and references">
+      <div id="file-error" class="error" role="alert" hidden></div>
+      <details id="book-details" open>
+        <summary>Book details</summary>
+        <div id="book-fields" class="fields"></div>
+        <div class="section-heading"><h3>Book links</h3><button type="button" id="add-book-link">Add link</button></div>
+        <p class="hint">Purchase, publisher, or library links shown below the author.</p>
+        <div id="book-links"></div>
+      </details>
+      <section class="reference-section" aria-labelledby="reference-list-title">
+        <div class="section-heading"><h2 id="reference-list-title">References <span id="reference-count"></span></h2><button type="button" id="add-reference">Add reference</button></div>
+        <div class="reference-list" id="reference-list" aria-label="Choose a reference"></div>
+        <p id="no-references" class="hint">Add a reference with a page number, quote, and any related links.</p>
+        <section id="reference-editor" hidden aria-labelledby="selected-reference-title">
+          <div class="section-heading"><h3 id="selected-reference-title">Edit reference</h3><button type="button" id="remove-reference" class="danger">Remove</button></div>
+          <div class="reference-actions"><button type="button" id="move-up">Move up</button><button type="button" id="move-down">Move down</button><button type="button" id="duplicate-reference">Duplicate</button></div>
+          <p class="hint">Pages are sorted numerically. Move changes the order of references on the same page.</p>
+          <div id="reference-fields" class="fields"></div>
+          <div class="section-heading"><h3>Resources</h3><button type="button" id="add-resource">Add resource</button></div>
+          <div id="resources"></div>
+        </section>
+      </section>
+    </section>
+    <section class="preview-pane" aria-labelledby="preview-title">
+      <div class="preview-heading"><h2 id="preview-title">Preview</h2><label for="preview-size" class="sr-only">Preview size</label><select id="preview-size"><option value="full">Full width</option><option value="phone">Phone width</option></select></div>
+      <p id="preview-status" class="hint" role="status">The preview updates as you edit.</p>
+      <div id="validation-error" class="error" role="alert" hidden></div>
+      <div class="preview-canvas"><iframe id="preview" title="Book reference page preview" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe><p id="preview-empty" class="hint">Enter a book title to preview the page.</p></div>
+    </section>
+  </main>
+  <datalist id="reference-types"><option value="reference"><option value="person"><option value="place"><option value="concept"><option value="event"><option value="invention"><option value="work"></datalist>
+  <script type="application/json" id="editor-data">{{EDITOR_DATA}}</script>
+  <script>{{YAML_JS}}</script>
+  <script>{{CORE_JS}}</script>
+  <script>{{EDITOR_JS}}</script>
+</body>
+</html>

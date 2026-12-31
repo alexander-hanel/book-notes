@@ -1,0 +1,96 @@
+book:
+  title: The Shape of an Idea
+  author: An example reading companion
+  edition: The history of computing · Sample edition
+  description: Behind every invention is a person, a question, a leap of imagination.
+    Take a detour through the people and ideas in the margins of this book.
+references:
+- page: 5
+  title: Ada Lovelace
+  kind: person
+  subtitle: Mathematician · 1815–1852
+  description: A mathematician who saw possibilities beyond arithmetic. Her notes
+    on the Analytical Engine explored what a programmable machine might do.
+  note: What changes when we imagine a machine working with ideas, rather than only
+    numbers?
+  tags:
+  - computing
+  - imagination
+  resources:
+  - type: link
+    title: Meet Ada Lovelace
+    url: https://www.computerhistory.org/babbage/adalovelace/
+    description: A short introduction from the Computer History Museum.
+- page: 25
+  title: Charles Babbage
+  kind: person
+  subtitle: Mathematician & inventor · 1791–1871
+  description: Before electronic computers, Babbage imagined calculation carried out
+    by intricate arrangements of gears. His engines made that idea tangible.
+  tags:
+  - invention
+  - engineering
+  resources:
+  - type: link
+    title: The mind behind the machine
+    url: https://www.computerhistory.org/babbage/charlesbabbage/
+  - type: youtube
+    title: The Difference Engine in motion
+    url: https://www.youtube.com/watch?v=KBuJqUfO4-w
+    description: A demonstration from the Computer History Museum.
+- page: 48
+  title: The Analytical Engine
+  kind: invention
+  subtitle: A design ahead of its time
+  description: A plan for a general-purpose mechanical computer. Its design separated
+    storage from processing and used punched cards to supply instructions.
+  note: Follow the thread back to page 5. This is the machine that inspired Lovelace’s
+    notes.
+  tags:
+  - machines
+  - programming
+  resources:
+  - type: link
+    title: Two engines, two ambitions
+    url: https://www.computerhistory.org/babbage/engines/
+    description: Explore the Difference Engine and the Analytical Engine.
+- page: 48
+  title: The Jacquard loom
+  kind: invention
+  subtitle: Patterns become instructions
+  description: Punched cards controlled complex woven patterns. The same idea helped
+    inspire a way to provide instructions to Babbage’s Analytical Engine.
+  tags:
+  - textiles
+  - punched cards
+  resources:
+  - type: link
+    title: From weaving to computing
+    url: https://en.wikipedia.org/wiki/Jacquard_machine
+- page: 76
+  title: Grace Hopper
+  kind: person
+  subtitle: Computer scientist · 1906–1992
+  description: A pioneer of programming languages and compilers, Hopper helped make
+    programming more accessible through languages closer to human expression.
+  note: How does the language of a tool change who can use it?
+  tags:
+  - languages
+  - people
+  resources:
+  - type: link
+    title: A life in computing
+    url: https://en.wikipedia.org/wiki/Grace_Hopper
+- page: 112
+  title: Turning the handle
+  kind: concept
+  subtitle: A calculation, one step at a time
+  description: The Difference Engine used repeated addition to calculate tables. Following
+    its mechanism is a way to see a procedure become a physical process.
+  tags:
+  - mathematics
+  - mechanisms
+  resources:
+  - type: link
+    title: How the Difference Engine works
+    url: https://www.computerhistory.org/babbage/howitworks/

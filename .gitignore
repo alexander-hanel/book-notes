@@ -1,0 +1,51 @@
+# Python bytecode, virtual environments, and tool caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Installed JavaScript dependencies and package-manager caches
+node_modules/
+.npm/
+
+# Local test exports, screenshots, browser reports, and logs
+/output/
+playwright-report/
+test-results/
+blob-report/
+coverage/
+*.log
+
+# Local credentials and environment settings
+.env
+.env.*
+!.env.example
+!.env.template
+.aws/
+.ssh/
+*.pem
+*.key
+
+# Local assistant and editor state
+.agents/
+.codex/
+.idea/
+.vscode/
+
+# Operating-system files and editor backups
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+*~
+*.bak
+
+# Keep editor.html, index.html, docs/, examples/, and web/vendor/ in Git.
+# These are the distributable pages, editable content, and offline dependencies.
