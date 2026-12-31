@@ -13,6 +13,11 @@ server or account is required. The supplied editor starts with the populated
 a quote without a title, and real resource links, an image preview, and a video.
 Click **Load example** to return to the sample, or **New book** to start from scratch.
 
+The original **Six Math Essentials** working example is kept in
+[`examples/six-math-essentials.yaml`](examples/six-math-essentials.yaml).
+Load it with **Open file**, or copy its contents into **Paste YAML**. It is not
+the default starting book.
+
 1. Edit the book title, author, edition, description, and purchase/publisher links.
 2. Select a reference or click **Add reference**. Enter its page and a title, a
    quote, or both. Optionally add a type, description, notes, and tags.
@@ -36,7 +41,12 @@ are supported. Custom tags and merge keys are not supported by the editor.
 The editor saves a draft in browser storage when available. That draft is local
 to the browser and may be unavailable if you move the HTML file, switch browsers,
 use private browsing, or clear site data. Download a file to keep a durable copy.
-If a saved draft shows an older example, click **Load example** for the bundled sample.
+Untouched examples update automatically when a rebuilt editor includes a new
+sample. The original, unchanged Six Math Essentials sample is recognized too;
+**Undo** can restore it after the update. Edited or explicitly imported drafts
+are preserved. Click **Load example** to switch an edited draft to the bundled sample.
+The root `index.html` reader has no draft storage; if that file shows old content, reopen
+the current file or refresh the hosted page after publishing the rebuilt HTML.
 Opening a config does not overwrite the original file; **Download** saves a new
 copy. **Undo** restores the previous state after adding, removing, moving,
 duplicating, creating a new book, loading the example, pasting YAML, or opening a
@@ -194,7 +204,7 @@ python3 build_editor.py examples/book.yaml --output editor.html
 
 On Windows, use `py` if needed and activate `.venv\Scripts\Activate.ps1` in
 PowerShell. Both build tools default to `examples/book.yaml`. Rebuilding the
-editor changes its starting config; an existing browser draft takes precedence.
+editor changes its starting config; an existing edited browser draft takes precedence.
 Open your YAML through **Open file** to replace that draft.
 
 ```text

@@ -9,6 +9,7 @@
   let config = core.normalize(bundle.initial);
   let selected = -1;
   let sourceName = bundle.sourceName;
+  let isExample = true;
   let unsaved = false;
   let draftSaved = false;
   let hasPreview = false;
@@ -28,7 +29,7 @@
   }
   function saveDraft() {
     try {
-      localStorage.setItem(STORAGE, JSON.stringify({ version: 1, config, selected, sourceName }));
+      localStorage.setItem(STORAGE, JSON.stringify({ version: 1, config, selected, sourceName, isExample }));
       draftSaved = true;
       $('#save-status').textContent = 'Draft saved in this browser. Download a file to keep a copy.';
     } catch {
@@ -37,12 +38,16 @@
     }
   }
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE) || 'null');
-    if (saved?.version === 1) {
-      config = core.normalize(saved.config, { draft: true });
-      selected = Number.isInteger(saved.selected) && saved.selected >= 0 && saved.selected < config.references.length ? saved.selected : -1;
-      sourceName = typeof saved.sourceName === 'string' ? saved.sourceName : 'Browser draft';
-      $('#file-status').textContent = 'Restored your browser draft.';
+    const restored = core.restoreDraft(JSON.parse(localStorage.getItem(STORAGE) || 'null'), bundle);
+    if (restored) {
+      if (restored.previous) {
+        ({ config, selected, sourceName } = restored.previous);
+        snapshot('update example');
+      }
+      ({ config, selected, sourceName, isExample } = restored);
+      $('#file-status').textContent = restored.previous
+        ? 'Loaded the updated example. Use Undo to restore the previous example.'
+        : 'Restored your browser draft. Use Load example to see the bundled sample.';
     }
   } catch { /* A blocked or outdated browser draft does not prevent opening a file. */ }
 
@@ -73,7 +78,8 @@
       [...document.querySelectorAll('[data-path]')].find(field => field.dataset.path === path)?.setAttribute('aria-invalid', 'true');
     }
   }
-  function changed({ immediate = false } = {}) {
+  function changed({ immediate = false, example = false } = {}) {
+    isExample = example;
     unsaved = true;
     saveDraft();
     clearTimeout(timer);
@@ -218,7 +224,7 @@
   function renderAll() { renderBook(); renderReferenceList(); renderReference(); }
   function replaceConfig(next, name, action = 'open file') {
     snapshot(action); config = next; selected = -1; sourceName = name;
-    $('#book-details').open = true; renderAll(); showFileError(); changed({ immediate: true });
+    $('#book-details').open = true; renderAll(); showFileError(); changed({ immediate: true, example: action === 'load example' });
     $('#file-status').textContent = `Opened ${name}.`;
   }
 

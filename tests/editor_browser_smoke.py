@@ -163,6 +163,28 @@ def main():
             expect(page.locator('#field-book-title')).to_have_value('A new reading list')
             expect(page.locator('#file-status')).to_contain_text('Restored')
 
+            updated_editor = output / 'updated-editor-test.html'
+            updated_editor.write_text(build_editor.editor_html(build.ROOT / 'examples/book.yaml'), encoding='utf-8')
+            updated = context.new_page()
+            updated.on('pageerror', lambda error: errors.append(str(error)))
+            updated.goto(updated_editor.as_uri())
+            legacy = build_editor.editor_config(build.ROOT / 'examples/six-math-essentials.yaml')
+            updated.evaluate("config => localStorage.setItem('book-reference-editor:draft:v1', JSON.stringify({version: 1, config, selected: 0, sourceName: 'book.yaml'}))", legacy)
+            updated.reload()
+            expect(updated.locator('#field-book-title')).to_have_value('Example book')
+            expect(updated.frame_locator('#preview').locator('#book-title')).to_have_text('Example book')
+            expect(updated.locator('#file-status')).to_contain_text('updated example')
+            updated.locator('#undo').click()
+            expect(updated.locator('#field-book-title')).to_have_value('Six Math Essentials')
+            updated.reload()
+            expect(updated.locator('#field-book-title')).to_have_value('Six Math Essentials')
+            legacy['references'][0]['quote'] = 'A quote added by the reader.'
+            updated.evaluate("config => localStorage.setItem('book-reference-editor:draft:v1', JSON.stringify({version: 1, config, selected: 0, sourceName: 'book.yaml'}))", legacy)
+            updated.reload()
+            expect(updated.locator('#field-book-title')).to_have_value('Six Math Essentials')
+            expect(updated.locator('#field-references-0-quote')).to_have_value('A quote added by the reader.')
+            updated.close()
+
         mobile = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
         mobile.route('https://**', lambda route: route.abort())
         phone = mobile.new_page()

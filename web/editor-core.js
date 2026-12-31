@@ -89,6 +89,27 @@
     return { book, references };
   }
 
+  function sameConfig(left, right) {
+    // Keep whitespace and reference order: either may contain an unfinished edit.
+    return JSON.stringify(normalize(left, { draft: true })) === JSON.stringify(normalize(right, { draft: true }));
+  }
+
+  function restoreDraft(saved, bundle) {
+    if (saved?.version !== 1) return null;
+    const config = normalize(saved.config, { draft: true });
+    const selected = Number.isInteger(saved.selected) && saved.selected >= 0 && saved.selected < config.references.length ? saved.selected : -1;
+    const sourceName = typeof saved.sourceName === 'string' ? saved.sourceName : 'Browser draft';
+    const previous = { config, selected, sourceName };
+    const untouchedExample = saved.isExample === true || (
+      !own(saved, 'isExample') && sourceName === bundle.sourceName &&
+      [bundle.initial, ...(bundle.previousExamples || [])].some(example => sameConfig(config, example))
+    );
+    if (untouchedExample && !sameConfig(config, bundle.initial)) {
+      return { config: normalize(bundle.initial), selected: -1, sourceName: bundle.sourceName, isExample: true, previous };
+    }
+    return { ...previous, isExample: untouchedExample, previous: null };
+  }
+
   function compact(data) {
     const normalized = normalize(data);
     // Keep source order: the reader sorts pages, while the editor preserves edits.
@@ -165,5 +186,5 @@
   function filename(title, extension) {
     return (title.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 80) || 'book') + '.' + extension;
   }
-  return { normalize, compact, parse, serialize, renderHTML, scriptJSON, filename };
+  return { normalize, sameConfig, restoreDraft, compact, parse, serialize, renderHTML, scriptJSON, filename };
 });

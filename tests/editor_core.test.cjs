@@ -33,7 +33,7 @@ test('YAML import/export preserves every field, multiline text, and input order'
 });
 
 test('current config and fixture import without loss; the Python builder accepts editor exports', () => {
-  for (const filename of ['examples/book.yaml', 'tests/fixtures/book.yaml']) {
+  for (const filename of ['examples/book.yaml', 'examples/six-math-essentials.yaml', 'tests/fixtures/book.yaml']) {
     const parsed = core.parse(read(filename), yaml);
     const exported = core.serialize(parsed, yaml);
     const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'book-editor-test-'));
@@ -136,6 +136,64 @@ test('drafts preserve incomplete input while invalid drafts cannot be exported',
   assert.match(core.renderHTML(empty, assets), /No references yet/);
 });
 
+test('an untouched legacy example loads the new sample and retains the old state for Undo', () => {
+  const html = read('docs/index.html');
+  const bundle = JSON.parse(html.match(/id="editor-data">([\s\S]*?)<\/script>/)[1]);
+  const oldExample = core.parse(read('examples/six-math-essentials.yaml'), yaml);
+  assert.ok(bundle.previousExamples.some(example => core.sameConfig(example, oldExample)));
+  const saved = { version: 1, config: oldExample, sourceName: 'book.yaml', selected: 1 };
+  const before = JSON.stringify(saved);
+  const restored = core.restoreDraft(saved, bundle);
+  assert.deepEqual(restored.config, core.normalize(bundle.initial));
+  assert.equal(restored.config.book.title, 'Example book');
+  assert.equal(restored.selected, -1);
+  assert.equal(restored.isExample, true);
+  assert.deepEqual(restored.previous, { config: oldExample, sourceName: 'book.yaml', selected: 1 });
+  assert.equal(JSON.stringify(saved), before);
+});
+
+test('legacy migration preserves edited and explicitly imported drafts, including incomplete text', () => {
+  const oldExample = core.parse(read('examples/six-math-essentials.yaml'), yaml);
+  const bundle = { initial: sample, sourceName: 'book.yaml', previousExamples: [oldExample] };
+  const edits = [
+    config => { config.book.title = 'My book'; },
+    config => { config.references[0].quote = 'My own quote'; },
+    config => { config.references[0].title += ' '; },
+    config => { config.references[0].page = ''; },
+    config => { config.references[0].resources[0].url = ''; },
+    config => { config.references.reverse(); },
+  ];
+  for (const edit of edits) {
+    const config = structuredClone(oldExample); edit(config);
+    const restored = core.restoreDraft({ version: 1, config, sourceName: 'book.yaml', selected: 0 }, bundle);
+    assert.deepEqual(restored.config, config);
+    assert.equal(restored.previous, null);
+    assert.equal(restored.isExample, false);
+  }
+  for (const metadata of [{ sourceName: 'six-math-essentials.yaml' }, { sourceName: 'Pasted YAML' }, { sourceName: 'book.yaml', isExample: false }]) {
+    const restored = core.restoreDraft({ version: 1, config: oldExample, ...metadata }, bundle);
+    assert.deepEqual(restored.config, oldExample);
+    assert.equal(restored.previous, null);
+    assert.equal(restored.isExample, false);
+  }
+});
+
+test('sample metadata handles future rebuilds while edited drafts and selections survive reloads', () => {
+  const bundle = { initial: sample, sourceName: 'book.yaml' };
+  const older = structuredClone(sample); older.book.title = 'Previous example';
+  const restored = core.restoreDraft({ version: 1, config: older, sourceName: 'book.yaml', isExample: true }, bundle);
+  assert.deepEqual(restored.config, core.normalize(sample));
+  assert.deepEqual(restored.previous.config, core.normalize(older));
+  const current = core.restoreDraft({ version: 1, config: sample, sourceName: 'book.yaml', selected: 2, isExample: true }, bundle);
+  assert.equal(current.previous, null);
+  assert.equal(current.selected, 2);
+  const edited = core.restoreDraft({ version: 1, config: older, sourceName: 'book.yaml', isExample: false }, bundle);
+  assert.deepEqual(edited.config, core.normalize(older));
+  assert.equal(edited.previous, null);
+  assert.equal(core.restoreDraft(null, bundle), null);
+  assert.equal(core.restoreDraft({ version: 2 }, bundle), null);
+});
+
 test('preview can start at the selected page without affecting exported reader defaults', () => {
   assert.match(core.renderHTML(sample, assets, 25), /data-start-page="25"/);
   assert.ok(!core.renderHTML(sample, assets).includes('data-start-page="25"'));
@@ -144,6 +202,7 @@ test('preview can start at the selected page without affecting exported reader d
 
 test('bundled editor contains all runtime dependencies and valid scripts', () => {
   const html = read('editor.html');
+  assert.equal(read('docs/index.html'), html);
   assert.ok(!/<script[^>]+src=/.test(html));
   assert.ok(!/<link[^>]+rel="stylesheet"/.test(html));
   assert.ok(!html.includes('{{EDITOR_JS}}'));

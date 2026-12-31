@@ -14,13 +14,18 @@ def script_json(value):
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
 
 
-def editor_html(source):
+def editor_config(source):
     data = build.load_data(source)
     for reference in data["references"]:
         for resource in reference["resources"]:
             resource.pop("video_id", None)
             if not resource["image"]:
                 del resource["image"]
+    return data
+
+
+def editor_html(source):
+    data = editor_config(source)
     web = build.ROOT / "web"
     read = lambda filename: (web / filename).read_text(encoding="utf-8")
     bundle = {
@@ -28,6 +33,10 @@ def editor_html(source):
         "sourceName": source.name,
         "reader": {"template": read("template.html"), "css": read("styles.css"), "js": read("app.js")},
     }
+    # Recognize the old automatically saved example without replacing edited drafts.
+    previous_example = build.ROOT / "examples/six-math-essentials.yaml"
+    if source.resolve() == (build.ROOT / "examples/book.yaml").resolve() and previous_example.exists():
+        bundle["previousExamples"] = [editor_config(previous_example)]
     replacements = {
         "EDITOR_CSS": read("editor.css"),
         "EDITOR_DATA": script_json(bundle),
