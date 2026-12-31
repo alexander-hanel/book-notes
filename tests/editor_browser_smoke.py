@@ -1,4 +1,4 @@
-"""Optional end-to-end editor checks. Requires Playwright and Chromium."""
+"""Optional end-to-end editor checks. Supports Chromium, Firefox, and WebKit."""
 
 import os
 from pathlib import Path
@@ -19,10 +19,13 @@ def main():
     editor.write_text(build_editor.editor_html(build.ROOT / "tests/fixtures/book.yaml"), encoding="utf-8")
     errors = []
     with sync_playwright() as playwright:
+        engine = os.environ.get('BOOK_NOTES_BROWSER', 'chromium')
+        if engine not in ('chromium', 'firefox', 'webkit'):
+            raise ValueError('BOOK_NOTES_BROWSER must be chromium, firefox, or webkit')
         options = {"headless": True}
-        if os.environ.get("BOOK_NOTES_CHROMIUM"):
+        if engine == 'chromium' and os.environ.get("BOOK_NOTES_CHROMIUM"):
             options["executable_path"] = os.environ["BOOK_NOTES_CHROMIUM"]
-        browser = playwright.chromium.launch(**options)
+        browser = getattr(playwright, engine).launch(**options)
         context = browser.new_context(viewport={"width": 1440, "height": 1000}, accept_downloads=True, reduced_motion="reduce")
         context.route("https://**", lambda route: route.abort())
         context.route("http://**", lambda route: route.abort())
@@ -60,9 +63,52 @@ def main():
         page.locator('#field-references-0-resources-0-image').fill('https://example.com/image.png')
         page.locator('#field-references-0-resources-0-alt').fill('Image description')
         page.locator('#add-resource').click()
-        page.locator('#field-references-0-resources-1-type').select_option('youtube')
         page.locator('#field-references-0-resources-1-title').fill('A video')
         page.locator('#field-references-0-resources-1-url').fill('https://youtu.be/KBuJqUfO4-w')
+        page.locator('#field-references-0-resources-1-description').fill('Video caption')
+        page.evaluate("""() => {
+            window.resourceControls = [...document.querySelectorAll('#resources input, #resources textarea, #resources select')];
+        }""")
+        resource_type = page.locator('#field-references-0-resources-1-type')
+        video_url = page.locator('#field-references-0-resources-1-url')
+        for kind, label in (('youtube', 'YouTube URL *'), ('image', 'Image URL *'), ('link', 'Link URL *'), ('youtube', 'YouTube URL *')):
+            resource_type.focus()
+            resource_type.select_option(kind)
+            expect(resource_type).to_be_focused()
+            assert page.evaluate('window.resourceControls.every(control => control.isConnected && document.getElementById(control.id) === control)'), 'Changing resource type must keep the live inputs attached'
+            expect(video_url.locator('..').locator('span')).to_have_text(label)
+            image_url = page.locator('#field-references-0-resources-1-image')
+            alt = page.locator('#field-references-0-resources-1-alt')
+            if kind == 'link':
+                expect(image_url).to_be_visible()
+                expect(image_url).to_be_enabled()
+            else:
+                expect(image_url).to_be_hidden()
+                expect(image_url).to_be_disabled()
+            if kind == 'youtube':
+                expect(alt).to_be_hidden()
+                expect(alt).to_be_disabled()
+            else:
+                expect(alt).to_be_visible()
+            expect(page.locator('#field-references-0-resources-1-title')).to_have_value('A video')
+            expect(page.locator('#field-references-0-resources-1-description')).to_have_value('Video caption')
+            expect(page.locator('#field-references-0-resources-0-image')).to_have_value('https://example.com/image.png')
+
+        video_url.click()
+        expect(video_url).to_be_focused()
+        video_url.press('End')
+        video_url.press_sequentially('?t=30')
+        expect(page.locator('#preview-status')).to_have_text('Preview is up to date.')
+        expect(video_url).to_be_focused()
+        expect(video_url).to_have_value('https://youtu.be/KBuJqUfO4-w?t=30')
+        assert video_url.evaluate('(input) => input.selectionStart === input.value.length && input.selectionEnd === input.value.length'), 'Preview updates must preserve the caret'
+        for width, height in ((1440, 1000), (1024, 768), (820, 600)):
+            page.set_viewport_size({'width': width, 'height': height})
+            video_url.click()
+            expect(video_url).to_be_focused()
+            assert video_url.evaluate('(input) => { const r = input.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === input; }'), 'Pointer hit testing must match the visible URL input'
+            assert page.evaluate('document.documentElement.scrollHeight <= innerHeight + 1'), 'Desktop form and preview must fit beneath the actual header height'
+        page.set_viewport_size({'width': 1440, 'height': 1000})
         expect(page.locator('#download')).to_be_enabled()
         preview = page.frame_locator('#preview')
         expect(preview.locator('.reference-quote')).to_have_text('First quoted line.\nSecond quoted line.')
@@ -207,7 +253,7 @@ def main():
             expect(updated.locator('#field-references-0-quote')).to_have_value('A quote added by the reader.')
             updated.close()
 
-        mobile = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+        mobile = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=engine != 'firefox', has_touch=True)
         mobile.route('https://**', lambda route: route.abort())
         phone = mobile.new_page()
         phone.on('pageerror', lambda error: errors.append(str(error)))

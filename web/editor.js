@@ -116,7 +116,7 @@
     result.addEventListener('click', action);
     return result;
   }
-  function field(label, path, { type = 'text', required = false, rows = 3, placeholder = '', options, tags = false } = {}) {
+  function field(label, path, { type = 'text', required = false, rows = 3, placeholder = '', options, tags = false, onChange } = {}) {
     const wrapper = el('label', 'field');
     wrapper.append(el('span', '', label + (required ? ' *' : '')));
     const input = el(options ? 'select' : type === 'textarea' ? 'textarea' : 'input');
@@ -133,10 +133,7 @@
       let value = type === 'number' ? (input.value === '' ? '' : Number(input.value)) : input.value;
       if (tags) value = value.split(/\r?\n/).map(tag => tag.trim()).filter(Boolean);
       set(path, value);
-      if (path.endsWith('.type')) {
-        if (value !== 'link') delete get(path.replace(/\.type$/, '')).image;
-        renderResources();
-      }
+      if (onChange) onChange(value);
       if (/^references\.\d+\.(title|quote|page)$/.test(path)) renderReferenceList();
       changed();
     });
@@ -218,10 +215,27 @@
       const heading = el('div', 'item-heading'); heading.append(el('h4', '', `Resource ${index + 1}`));
       itemControls(heading, index, `references.${selected}.resources`, renderResources, 'resource');
       const fields = el('div', 'fields');
-      fields.append(field('Resource type', `${path}.type`, { options: [['link', 'Link'], ['youtube', 'YouTube video'], ['image', 'Image']] }), field('Title', `${path}.title`, { required: true }), field(item.type === 'youtube' ? 'YouTube URL' : item.type === 'image' ? 'Image URL' : 'Link URL', `${path}.url`, { type: 'url', required: true, placeholder: 'https://…' }));
-      if (item.type === 'link') fields.append(field('Preview image URL (optional)', `${path}.image`, { type: 'url', placeholder: 'https://…' }));
-      if (item.type !== 'youtube') fields.append(field('Image description / alt text', `${path}.alt`));
+      const urlField = field('Link URL', `${path}.url`, { type: 'url', required: true, placeholder: 'https://…' });
+      const imageField = field('Preview image URL (optional)', `${path}.image`, { type: 'url', placeholder: 'https://…' });
+      const altField = field('Image description / alt text', `${path}.alt`);
+      function updateTypeFields(type) {
+        // Keep the live controls attached while the browser closes its native select menu.
+        urlField.firstElementChild.textContent = `${type === 'youtube' ? 'YouTube URL' : type === 'image' ? 'Image URL' : 'Link URL'} *`;
+        imageField.hidden = type !== 'link';
+        imageField.querySelector('input').disabled = imageField.hidden;
+        altField.hidden = type === 'youtube';
+        altField.querySelector('input').disabled = altField.hidden;
+      }
+      const typeField = field('Resource type', `${path}.type`, {
+        options: [['link', 'Link'], ['youtube', 'YouTube video'], ['image', 'Image']],
+        onChange: type => {
+          if (type !== 'link') { delete item.image; imageField.querySelector('input').value = ''; }
+          updateTypeFields(type);
+        },
+      });
+      fields.append(typeField, field('Title', `${path}.title`, { required: true }), urlField, imageField, altField);
       fields.append(field('Caption', `${path}.description`, { type: 'textarea', rows: 2 }));
+      updateTypeFields(item.type);
       group.append(heading, fields); container.append(group);
     });
   }

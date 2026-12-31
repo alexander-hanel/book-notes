@@ -7,7 +7,7 @@
   <title>Book reference editor</title>
   <style>:root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; color: #25312a; background: #f7f8f6; }
 * { box-sizing: border-box; }
-body { margin: 0; }
+body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button, select { cursor: pointer; }
 button { border: 1px solid #cbd2c9; border-radius: 4px; background: white; padding: 8px 12px; line-height: 1.3; }
@@ -26,15 +26,15 @@ h1, h2, h3, p { margin: 0; }
 h1 { font-size: 22px; font-weight: 600; }
 h2 { font-size: 16px; font-weight: 600; }
 h3 { font-size: 14px; font-weight: 600; }
-.editor-header { padding: 20px 24px 16px; display: flex; align-items: center; justify-content: space-between; gap: 20px; background: white; border-bottom: 1px solid #dce1d9; }
+.editor-header { flex-shrink: 0; padding: 20px 24px 16px; display: flex; align-items: center; justify-content: space-between; gap: 20px; background: white; border-bottom: 1px solid #dce1d9; }
 .editor-header p { margin-top: 5px; color: #657060; font-size: 12px; }
 .file-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .file-actions select { width: 135px; }
-.editor-status { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; min-height: 43px; padding: 6px 24px; font-size: 11px; color: #657060; border-bottom: 1px solid #dce1d9; }
+.editor-status { flex-shrink: 0; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; min-height: 43px; padding: 6px 24px; font-size: 11px; color: #657060; border-bottom: 1px solid #dce1d9; }
 .editor-status button { font-size: 11px; padding: 4px 8px; }
 #file-status { margin-left: auto; }
-.workspace { display: grid; grid-template-columns: minmax(360px, 440px) minmax(0, 1fr); height: calc(100dvh - 130px); min-height: 520px; }
-.form-pane { padding: 24px; overflow-y: auto; background: white; border-right: 1px solid #dce1d9; }
+.workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(360px, 440px) minmax(0, 1fr); }
+.form-pane { min-height: 0; padding: 24px; overflow-y: auto; background: white; border-right: 1px solid #dce1d9; }
 summary { cursor: pointer; font-weight: 600; font-size: 16px; padding-bottom: 15px; }
 .fields { display: grid; gap: 13px; }
 .field { display: grid; gap: 5px; min-width: 0; }
@@ -55,11 +55,11 @@ summary { cursor: pointer; font-weight: 600; font-size: 16px; padding-bottom: 15
 .item-heading h4 { margin: 0; font-size: 12px; font-weight: 600; }
 .item-actions { display: flex; gap: 5px; }
 .item-actions button { font-size: 10px; padding: 4px 6px; }
-.preview-pane { min-width: 0; display: flex; flex-direction: column; overflow: hidden; padding: 20px; }
+.preview-pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 20px; }
 .preview-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .preview-heading select { width: 140px; padding: 6px 8px; font-size: 12px; }
-.preview-canvas { position: relative; display: flex; flex: 1; min-height: 350px; justify-content: center; align-items: stretch; overflow: auto; }
-iframe { border: 1px solid #dce1d9; background: white; width: 100%; height: 100%; min-height: 350px; }
+.preview-canvas { position: relative; display: flex; flex: 1; min-height: 0; justify-content: center; align-items: stretch; overflow: auto; }
+#preview { display: block; border: 1px solid #dce1d9; background: white; width: 100%; height: 100%; min-height: 0; }
 .preview-canvas.phone iframe { max-width: 390px; }
 #preview-empty { position: absolute; top: 40px; padding: 0 20px; }
 .error { background: #fff0ec; border: 1px solid #e1b9ad; color: #813427; border-radius: 4px; padding: 10px 12px; margin-bottom: 12px; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
@@ -70,8 +70,9 @@ iframe { border: 1px solid #dce1d9; background: white; width: 100%; height: 100%
 .config-dialog .hint, .config-dialog .error { margin: 0; }
 .config-dialog textarea { font-family: ui-monospace, monospace; font-size: 13px; min-height: 160px; max-height: 50dvh; tab-size: 2; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
-@media (max-width: 1000px) { .editor-header { align-items: flex-start; flex-direction: column; gap: 12px; } .workspace { height: calc(100dvh - 170px); grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); } }
+@media (max-width: 1000px) { .editor-header { align-items: flex-start; flex-direction: column; gap: 12px; } .workspace { grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); } }
 @media (max-width: 740px) {
+  body { display: block; height: auto; overflow: auto; }
   .editor-header { padding: 16px; } h1 { font-size: 20px; } .editor-status { padding-inline: 16px; }
   .workspace { display: block; height: auto; } .form-pane { padding: 18px 16px; overflow: visible; border-right: 0; }
   .preview-pane { padding: 18px 12px; border-top: 1px solid #dce1d9; height: 650px; }
@@ -87,11 +88,11 @@ iframe { border: 1px solid #dce1d9; background: white; width: 100%; height: 100%
       <button type="button" id="load-example">Load example</button>
       <button type="button" id="open-config">Open file</button>
       <button type="button" id="paste-config">Paste YAML</button>
+      <button type="button" id="copy-export">Copy YAML</button>
       <input type="file" id="config-file" accept=".yaml,.yml,.html,.htm" hidden>
       <label class="sr-only" for="export-format">Export format</label>
       <select id="export-format"><option value="yaml">YAML config</option><option value="html">HTML page</option></select>
       <button type="button" id="download" class="primary">Download</button>
-      <button type="button" id="copy-export">Copy YAML</button>
     </div>
   </header>
   <div class="editor-status"><span id="save-status" role="status">Loading…</span><button type="button" id="undo" hidden>Undo</button><span id="file-status" role="status"></span></div>
@@ -488,7 +489,7 @@ THE SOFTWARE.
     result.addEventListener('click', action);
     return result;
   }
-  function field(label, path, { type = 'text', required = false, rows = 3, placeholder = '', options, tags = false } = {}) {
+  function field(label, path, { type = 'text', required = false, rows = 3, placeholder = '', options, tags = false, onChange } = {}) {
     const wrapper = el('label', 'field');
     wrapper.append(el('span', '', label + (required ? ' *' : '')));
     const input = el(options ? 'select' : type === 'textarea' ? 'textarea' : 'input');
@@ -505,10 +506,7 @@ THE SOFTWARE.
       let value = type === 'number' ? (input.value === '' ? '' : Number(input.value)) : input.value;
       if (tags) value = value.split(/\r?\n/).map(tag => tag.trim()).filter(Boolean);
       set(path, value);
-      if (path.endsWith('.type')) {
-        if (value !== 'link') delete get(path.replace(/\.type$/, '')).image;
-        renderResources();
-      }
+      if (onChange) onChange(value);
       if (/^references\.\d+\.(title|quote|page)$/.test(path)) renderReferenceList();
       changed();
     });
@@ -590,10 +588,27 @@ THE SOFTWARE.
       const heading = el('div', 'item-heading'); heading.append(el('h4', '', `Resource ${index + 1}`));
       itemControls(heading, index, `references.${selected}.resources`, renderResources, 'resource');
       const fields = el('div', 'fields');
-      fields.append(field('Resource type', `${path}.type`, { options: [['link', 'Link'], ['youtube', 'YouTube video'], ['image', 'Image']] }), field('Title', `${path}.title`, { required: true }), field(item.type === 'youtube' ? 'YouTube URL' : item.type === 'image' ? 'Image URL' : 'Link URL', `${path}.url`, { type: 'url', required: true, placeholder: 'https://…' }));
-      if (item.type === 'link') fields.append(field('Preview image URL (optional)', `${path}.image`, { type: 'url', placeholder: 'https://…' }));
-      if (item.type !== 'youtube') fields.append(field('Image description / alt text', `${path}.alt`));
+      const urlField = field('Link URL', `${path}.url`, { type: 'url', required: true, placeholder: 'https://…' });
+      const imageField = field('Preview image URL (optional)', `${path}.image`, { type: 'url', placeholder: 'https://…' });
+      const altField = field('Image description / alt text', `${path}.alt`);
+      function updateTypeFields(type) {
+        // Keep the live controls attached while the browser closes its native select menu.
+        urlField.firstElementChild.textContent = `${type === 'youtube' ? 'YouTube URL' : type === 'image' ? 'Image URL' : 'Link URL'} *`;
+        imageField.hidden = type !== 'link';
+        imageField.querySelector('input').disabled = imageField.hidden;
+        altField.hidden = type === 'youtube';
+        altField.querySelector('input').disabled = altField.hidden;
+      }
+      const typeField = field('Resource type', `${path}.type`, {
+        options: [['link', 'Link'], ['youtube', 'YouTube video'], ['image', 'Image']],
+        onChange: type => {
+          if (type !== 'link') { delete item.image; imageField.querySelector('input').value = ''; }
+          updateTypeFields(type);
+        },
+      });
+      fields.append(typeField, field('Title', `${path}.title`, { required: true }), urlField, imageField, altField);
       fields.append(field('Caption', `${path}.description`, { type: 'textarea', rows: 2 }));
+      updateTypeFields(item.type);
       group.append(heading, fields); container.append(group);
     });
   }

@@ -253,6 +253,14 @@ python3 tests/browser_smoke.py
 python3 tests/editor_browser_smoke.py
 ```
 
+To check the editor in WebKit (the engine used by Safari):
+
+```sh
+python3 -m playwright install webkit
+BOOK_NOTES_BROWSER=webkit python3 tests/editor_browser_smoke.py
+```
+
 Set `BOOK_NOTES_CHROMIUM` to use an existing Chromium executable. Browser checks
-include desktop/mobile layouts, file import/export, previews, validation, and
+include desktop/mobile layouts, resource type changes, URL focus and caret
+position, file import/export, previews, validation, and
 operation from local HTML files. Generated test artifacts go in `output/`.
