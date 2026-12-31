@@ -20,6 +20,7 @@ const sample = {
     ] },
     { page: 5, title: 'Earlier page' },
     { page: 25, title: 'Another reference on the same page' },
+    { page: 5, quote: 'A quote without a title.\nA second line.' },
   ],
 };
 
@@ -27,7 +28,7 @@ test('YAML import/export preserves every field, multiline text, and input order'
   const before = JSON.stringify(sample);
   const exported = core.serialize(sample, yaml);
   assert.deepEqual(core.parse(exported, yaml), core.normalize(sample));
-  assert.deepEqual(core.parse(exported, yaml).references.map(ref => ref.page), [25, 5, 25]);
+  assert.deepEqual(core.parse(exported, yaml).references.map(ref => ref.page), [25, 5, 25, 5]);
   assert.equal(JSON.stringify(sample), before);
 });
 
@@ -77,6 +78,33 @@ test('untrusted text cannot escape HTML attributes or embedded config scripts', 
   const config = JSON.parse(html.match(/id="book-config">([\s\S]*?)<\/script>/)[1]);
   assert.equal(config.book.title, payload);
   assert.equal(core.normalize(config).references[0].quote, payload);
+});
+
+test('quotes accept absent or empty titles and survive YAML and HTML exports without headings', () => {
+  for (const fields of [{}, { title: '' }, { title: '  \n  ' }]) {
+    const data = { book: { title: 'Quotes' }, references: [{ page: 5, quote: 'A <passage> & an observation.\nAnother line.', ...fields }] };
+    const normalized = core.normalize(data);
+    assert.equal(normalized.references[0].title, '');
+    const exported = core.serialize(data, yaml);
+    assert.ok(!Object.hasOwn(yaml.load(exported).references[0], 'title'));
+    assert.deepEqual(core.parse(exported, yaml), normalized);
+    const html = core.renderHTML(data, assets);
+    const card = html.match(/<article class="reference-card"[\s\S]*?<\/article>/)[0];
+    assert.match(card, /aria-label="Quote on page 5"/);
+    assert.match(card, /<blockquote[^>]*><p>A &lt;passage&gt; &amp; an observation.\nAnother line./);
+    assert.ok(!/<h3|aria-labelledby|class="resources"/.test(card));
+    const embedded = JSON.parse(html.match(/id="book-config">([\s\S]*?)<\/script>/)[1]);
+    assert.deepEqual(core.normalize(embedded), normalized);
+  }
+});
+
+test('a reference needs a title or quote, while drafts can remain incomplete', () => {
+  for (const fields of [{}, { title: '', quote: '' }, { title: '  \n', quote: '  \n' }]) {
+    const data = { book: { title: 'Quotes' }, references: [{ page: 5, ...fields }] };
+    assert.throws(() => core.normalize(data), /references\[0\].title or references\[0\].quote/);
+    assert.throws(() => core.serialize(data, yaml), /title or/);
+    assert.doesNotThrow(() => core.normalize(data, { draft: true }));
+  }
 });
 
 test('malformed configs and unsafe URLs fail with the field to fix', () => {

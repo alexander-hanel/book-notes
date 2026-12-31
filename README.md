@@ -8,12 +8,14 @@ The editor and the finished reader page are each a single HTML file.
 ## Use the editor
 
 Open **`editor.html`** directly in a browser. Nothing needs to be installed and no
-server or account is required. The supplied editor starts with the current
-`examples/book.yaml` companion for **Six Math Essentials**.
+server or account is required. The supplied editor starts with the populated
+`examples/book.yaml` sample: a fictional book with illustrative page numbers,
+a quote without a title, and real resource links, an image preview, and a video.
+Click **Load example** to return to the sample, or **New book** to start from scratch.
 
 1. Edit the book title, author, edition, description, and purchase/publisher links.
-2. Select a reference or click **Add reference**. Enter its page, title, quote,
-   type, description, notes, and tags.
+2. Select a reference or click **Add reference**. Enter its page and a title, a
+   quote, or both. Optionally add a type, description, notes, and tags.
 3. Add resources: links, links with an image preview, YouTube videos, or images.
 4. Check the live preview. Select **Phone width** to check the narrow layout.
 5. Select **YAML config** or **HTML page**, then click **Download**.
@@ -24,18 +26,21 @@ format can be reopened through **Open file**. Older HTML files produced by the
 Python-only generator do not contain a config; open their YAML source instead.
 
 **Open file** accepts `.yaml`, `.yml`, and HTML pages exported by this editor.
-Invalid files show an error without replacing your current work. Files may be up
-to 5 MB. Imported YAML comments and formatting are not retained; the field values
+**Paste YAML** lets you paste a config directly in the browser, then click
+**Load YAML** to edit it and update the preview. Invalid input shows an error
+without replacing your current work. Files and pasted YAML may be up to 5 MB.
+Imported YAML comments and formatting are not retained; the field values
 are retained. Ordinary YAML mappings, lists, quoted strings, and multiline blocks
 are supported. Custom tags and merge keys are not supported by the editor.
 
 The editor saves a draft in browser storage when available. That draft is local
 to the browser and may be unavailable if you move the HTML file, switch browsers,
 use private browsing, or clear site data. Download a file to keep a durable copy.
+If a saved draft shows an older example, click **Load example** for the bundled sample.
 Opening a config does not overwrite the original file; **Download** saves a new
 copy. **Undo** restores the previous state after adding, removing, moving,
-duplicating, creating a new book, or opening a file. Text fields also support the
-browser's usual undo shortcut.
+duplicating, creating a new book, loading the example, pasting YAML, or opening a
+file. Text fields also support the browser's usual undo shortcut.
 
 Required fields are marked with `*`. The editor identifies invalid or incomplete
 fields and disables export until they are fixed. During an incomplete edit, the
@@ -79,6 +84,11 @@ references:
       - type: youtube
         title: The Difference Engine
         url: https://www.youtube.com/watch?v=KBuJqUfO4-w
+
+  - page: 25
+    quote: |
+      Your quoted passage can stand alone without a title.
+      Line breaks are preserved.
 ```
 
 | Field | Required | Meaning |
@@ -88,8 +98,8 @@ references:
 | `book.links` | No | Links beneath the title and author; each has `label` and `url` |
 | `references` | Yes | List of references; `[]` is a valid starting point |
 | `page` | Yes | Positive integer; reader columns are sorted numerically |
-| `title` | Yes | Reference title |
-| `quote` | No | Quoted text directly beneath the reference title |
+| `title` | Unless `quote` is provided | Reference title; hidden when omitted or empty |
+| `quote` | Unless `title` is provided | Quoted text, beneath the title when there is one |
 | `kind` | No | Any category, such as `person`; defaults to `reference` |
 | `subtitle`, `description`, `note` | No | Additional context, in plain text |
 | `tags` | No | List of strings, included in search |
@@ -97,7 +107,8 @@ references:
 
 Repeat a page number to put references together in one column. References on the
 same page keep their source order. Quotes preserve line breaks. Omit `quote` or
-leave it empty to hide the section. Use YAML's `|` syntax for a multiline quote:
+leave it empty to hide the section. A reference needs a non-empty title or quote;
+for a quote-only entry, omit `title` or leave it empty. Use YAML's `|` syntax for a multiline quote:
 
 ```yaml
 quote: |

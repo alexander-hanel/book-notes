@@ -63,7 +63,8 @@
       const validPage = draft ? ref.page === '' || (typeof ref.page === 'number' && Number.isFinite(ref.page)) : Number.isSafeInteger(ref.page) && ref.page > 0;
       if (!validPage) throw Error(`${path}.page must be a positive integer.`);
       const result = { page: ref.page };
-      for (const key of ['title', 'quote', 'kind', 'subtitle', 'description', 'note']) result[key] = text(ref, key, path, ['title', 'kind'].includes(key), key === 'kind' ? 'reference' : '', draft);
+      for (const key of ['title', 'quote', 'kind', 'subtitle', 'description', 'note']) result[key] = text(ref, key, path, key === 'kind', key === 'kind' ? 'reference' : '', draft);
+      if (!draft && !result.title && !result.quote) throw Error(`${path}.title or ${path}.quote must be a non-empty string.`);
       result.tags = list(own(ref, 'tags') ? ref.tags : [], `${path}.tags`).map(tag => {
         if (typeof tag !== 'string' || (!draft && !tag.trim())) throw Error(`${path}.tags must contain non-empty strings.`);
         return draft ? tag : tag.trim();
@@ -126,9 +127,10 @@
   }
   function referenceHTML(ref, number) {
     const search = [ref.page, ref.title, ref.quote, ref.kind, ref.subtitle, ref.description, ref.note, ...ref.tags, ...ref.resources.flatMap(r => [r.title, r.description, r.url])].join(' ').toLowerCase();
-    return `<article class="reference-card" data-kind="${escape(ref.kind)}" data-search="${escape(search)}" aria-labelledby="ref-${number}">
-      ${ref.kind === 'reference' ? '' : `<p class="kind-label">${escape(ref.kind)}</p>`}<h3 id="ref-${number}">${escape(ref.title)}</h3>${ref.quote ? `<blockquote class="reference-quote"><p>${escape(ref.quote)}</p></blockquote>` : ''}${ref.subtitle ? `<p class="subtitle">${escape(ref.subtitle)}</p>` : ''}${ref.description ? `<p class="description">${escape(ref.description)}</p>` : ''}
-      <div class="resources">${ref.resources.map(resourceHTML).join('')}</div>${ref.note ? `<aside class="reading-note"><span>Note</span><p>${escape(ref.note)}</p></aside>` : ''}
+    const label = ref.title ? `aria-labelledby="ref-${number}"` : `aria-label="Quote on page ${ref.page}"`;
+    return `<article class="reference-card" data-kind="${escape(ref.kind)}" data-search="${escape(search)}" ${label}>
+      ${ref.kind === 'reference' ? '' : `<p class="kind-label">${escape(ref.kind)}</p>`}${ref.title ? `<h3 id="ref-${number}">${escape(ref.title)}</h3>` : ''}${ref.quote ? `<blockquote class="reference-quote"><p>${escape(ref.quote)}</p></blockquote>` : ''}${ref.subtitle ? `<p class="subtitle">${escape(ref.subtitle)}</p>` : ''}${ref.description ? `<p class="description">${escape(ref.description)}</p>` : ''}
+      ${ref.resources.length ? `<div class="resources">${ref.resources.map(resourceHTML).join('')}</div>` : ''}${ref.note ? `<aside class="reading-note"><span>Note</span><p>${escape(ref.note)}</p></aside>` : ''}
       ${ref.tags.length ? `<div class="tags">${ref.tags.map(tag => `<span class="tag">${escape(tag)}</span>`).join('')}</div>` : ''}</article>`;
   }
   function renderHTML(data, assets, startPage) {

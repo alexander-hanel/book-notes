@@ -51,7 +51,7 @@
       .replace(/book\.links\[(\d+)\]/g, (_, n) => `Book link ${Number(n) + 1}`)
       .replace(/\.resources\[(\d+)\]/g, (_, n) => `, resource ${Number(n) + 1}`)
       .replace(/book\.title/g, 'Book title').replace(/\.url/g, ' URL').replace(/\.image/g, ' image URL')
-      .replace(/\.(title|label|page|kind)/g, ' $1');
+      .replace(/\.(title|quote|label|page|kind)/g, ' $1');
   }
   function updatePreview() {
     clearTimeout(timer);
@@ -127,7 +127,7 @@
         if (value !== 'link') delete get(path.replace(/\.type$/, '')).image;
         renderResources();
       }
-      if (/^references\.\d+\.(title|page)$/.test(path)) renderReferenceList();
+      if (/^references\.\d+\.(title|quote|page)$/.test(path)) renderReferenceList();
       changed();
     });
     wrapper.append(input);
@@ -172,7 +172,9 @@
     $('#no-references').hidden = config.references.length > 0;
     const list = $('#reference-list'); list.replaceChildren();
     config.references.forEach((ref, index) => {
-      const choice = button(`Page ${ref.page || '—'} · ${ref.title || 'Untitled reference'}`, () => {
+      const quote = ref.quote.trim().replace(/\s+/g, ' ');
+      const caption = ref.title.trim() || (quote.length > 60 ? quote.slice(0, 60) + '…' : quote) || 'New reference';
+      const choice = button(`Page ${ref.page || '—'} · ${caption}`, () => {
         selected = index; $('#book-details').open = false; renderReferenceList(); renderReference(); saveDraft(); updatePreview();
         $('#reference-editor').scrollIntoView({ block: 'nearest', behavior: 'instant' });
       });
@@ -190,7 +192,7 @@
     $('#move-down').disabled = selected === config.references.length - 1;
     $('#reference-fields').replaceChildren(
       row(field('Page', `${path}.page`, { type: 'number', required: true }), field('Type', `${path}.kind`)),
-      field('Title', `${path}.title`, { required: true }),
+      field('Title (optional with a quote)', `${path}.title`),
       field('Quote', `${path}.quote`, { type: 'textarea', rows: 4, placeholder: 'Optional passage from your reading' }),
       field('Subtitle', `${path}.subtitle`), field('Description', `${path}.description`, { type: 'textarea' }),
       field('Note', `${path}.note`, { type: 'textarea' }), field('Tags (one per line)', `${path}.tags`, { type: 'textarea', rows: 2, tags: true })
@@ -214,8 +216,8 @@
     });
   }
   function renderAll() { renderBook(); renderReferenceList(); renderReference(); }
-  function replaceConfig(next, name) {
-    snapshot('open file'); config = next; selected = -1; sourceName = name;
+  function replaceConfig(next, name, action = 'open file') {
+    snapshot(action); config = next; selected = -1; sourceName = name;
     $('#book-details').open = true; renderAll(); showFileError(); changed({ immediate: true });
     $('#file-status').textContent = `Opened ${name}.`;
   }
@@ -241,7 +243,8 @@
   });
   $('#duplicate-reference').addEventListener('click', () => {
     if (selected < 0) return;
-    snapshot('duplicate reference'); const duplicate = clone(config.references[selected]); duplicate.title += ' (copy)';
+    snapshot('duplicate reference'); const duplicate = clone(config.references[selected]);
+    if (duplicate.title.trim()) duplicate.title += ' (copy)';
     config.references.splice(selected + 1, 0, duplicate); selected += 1;
     renderReferenceList(); renderReference(); changed({ immediate: true }); focusPath(`references.${selected}.title`);
   });
@@ -257,6 +260,10 @@
     $('#book-details').open = true; showFileError(); renderAll(); changed({ immediate: true }); focusPath('book.title');
     $('#file-status').textContent = 'New book. Use Undo to return to the previous book.';
   });
+  $('#load-example').addEventListener('click', () => {
+    replaceConfig(core.normalize(bundle.initial), bundle.sourceName, 'load example');
+    $('#file-status').textContent = 'Loaded the example. Use Undo to return to the previous book.';
+  });
   $('#undo').addEventListener('click', () => {
     const previous = history.pop(); if (!previous) return;
     ({ config, selected, sourceName } = previous); renderAll(); showFileError(); changed({ immediate: true });
@@ -265,6 +272,30 @@
     $('#file-status').textContent = `Undid ${previous.label}.`;
   });
   $('#open-config').addEventListener('click', () => $('#config-file').click());
+  function clearPasteError() {
+    $('#paste-error').textContent = ''; $('#paste-error').hidden = true;
+    $('#paste-yaml').removeAttribute('aria-invalid');
+  }
+  $('#paste-config').addEventListener('click', () => {
+    clearPasteError(); $('#paste-dialog').showModal();
+  });
+  $('#cancel-paste').addEventListener('click', () => $('#paste-dialog').close());
+  $('#paste-yaml').addEventListener('input', clearPasteError);
+  $('#paste-yaml-form').addEventListener('submit', event => {
+    event.preventDefault();
+    try {
+      const source = $('#paste-yaml').value;
+      if (!source.trim()) throw Error('Paste a YAML config first.');
+      if (new Blob([source]).size > 5 * 1024 * 1024) throw Error('Pasted YAML must be smaller than 5 MB.');
+      const next = core.parse(source, yaml);
+      replaceConfig(next, 'Pasted YAML', 'paste YAML');
+      $('#file-status').textContent = 'Loaded pasted YAML. Use Undo to return to the previous book.';
+      $('#paste-dialog').close(); $('#paste-yaml').value = ''; clearPasteError();
+    } catch (error) {
+      $('#paste-error').textContent = `${friendly(error)} Your current work has not been replaced.`;
+      $('#paste-error').hidden = false; $('#paste-yaml').setAttribute('aria-invalid', 'true'); $('#paste-yaml').focus();
+    }
+  });
   $('#config-file').addEventListener('change', async event => {
     const file = event.target.files[0]; event.target.value = ''; if (!file) return;
     const sequence = ++importSequence;

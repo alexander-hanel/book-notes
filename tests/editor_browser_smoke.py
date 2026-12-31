@@ -33,6 +33,11 @@ def main():
         expect(page.frame_locator('#preview').locator('#book-title')).to_have_text('The Shape of an Idea')
         page.locator('#new-book').click()
         expect(page.locator('#download')).to_be_disabled()
+        page.locator('#load-example').click()
+        expect(page.locator('#field-book-title')).to_have_value('The Shape of an Idea')
+        expect(page.locator('#download')).to_be_enabled()
+        page.locator('#undo').click()
+        expect(page.locator('#field-book-title')).to_have_value('')
         page.locator('#field-book-title').fill('A new reading list')
         page.locator('#field-book-author').fill('An author')
         page.locator('#add-book-link').click()
@@ -43,8 +48,10 @@ def main():
         page.locator('#field-book-links-0-url').fill('https://example.com/book')
         page.locator('#add-reference').click()
         page.locator('#field-references-0-page').fill('25')
-        page.locator('#field-references-0-title').fill('An example person')
+        expect(page.locator('#validation-error')).to_contain_text('title or')
+        assert not page.locator('#field-references-0-title').evaluate('(field) => field.required')
         page.locator('#field-references-0-quote').fill('First quoted line.\nSecond quoted line.')
+        expect(page.locator('#reference-list')).to_contain_text('First quoted line.')
         page.locator('#field-references-0-tags').fill('history\none, two')
         page.locator('#add-resource').click()
         page.locator('#field-references-0-resources-0-title').fill('An article')
@@ -58,12 +65,14 @@ def main():
         expect(page.locator('#download')).to_be_enabled()
         preview = page.frame_locator('#preview')
         expect(preview.locator('.reference-quote')).to_have_text('First quoted line.\nSecond quoted line.')
+        expect(preview.locator('.reference-card h3')).to_have_count(0)
         expect(preview.locator('.book-link')).to_have_text('Publisher')
         expect(preview.locator('.link-preview')).to_have_count(1)
         expect(preview.locator('.video-play')).to_have_count(1)
         page.screenshot(path=str(output / 'editor-desktop.png'), full_page=True)
 
         page.locator('#duplicate-reference').click()
+        expect(page.locator('#field-references-1-title')).to_have_value('')
         expect(page.locator('#reference-count')).to_have_text('(2)')
         page.locator('#remove-reference').click()
         expect(page.locator('#reference-count')).to_have_text('(1)')
@@ -78,6 +87,7 @@ def main():
         pending.value.save_as(exported_yaml)
         exported_data = yaml.safe_load(exported_yaml.read_text())
         build.validate(exported_data)
+        assert 'title' not in exported_data['references'][0]
         assert exported_data['references'][0]['quote'] == 'First quoted line.\nSecond quoted line.'
         assert exported_data['references'][0]['tags'] == ['history', 'one, two']
         assert exported_data['references'][0]['resources'][0]['image'] == 'https://example.com/image.png'
@@ -93,6 +103,7 @@ def main():
         reader.goto(exported_html.as_uri())
         expect(reader.locator('#book-title')).to_have_text('A new reading list')
         expect(reader.locator('.reference-quote')).to_have_text('First quoted line.\nSecond quoted line.')
+        expect(reader.locator('.reference-card h3')).to_have_count(0)
         expect(reader.locator('iframe')).to_have_count(0)
         reader.close()
 
@@ -109,6 +120,42 @@ def main():
         expect(page.locator('#file-error')).to_contain_text('has not been replaced')
         expect(page.locator('#field-book-title')).to_have_value('A new reading list')
 
+        page.locator('#paste-config').click()
+        expect(page.locator('#paste-yaml')).to_be_focused()
+        page.get_by_role('button', name='Load YAML', exact=True).click()
+        expect(page.locator('#paste-error')).to_contain_text('Paste a YAML config first')
+        for invalid in ('book: [broken', 'book: {title: Invalid}\nreferences: [{page: 5}]',
+                        'book: {title: Invalid, links: [{label: Bad, url: "javascript:alert(1)"}]}\nreferences: []'):
+            page.locator('#paste-yaml').fill(invalid)
+            page.get_by_role('button', name='Load YAML', exact=True).click()
+            expect(page.locator('#paste-error')).to_contain_text('has not been replaced')
+            expect(page.locator('#field-book-title')).to_have_value('A new reading list')
+            expect(page.locator('#paste-yaml')).to_have_value(invalid)
+        page.locator('#cancel-paste').click()
+        expect(page.locator('#paste-dialog')).not_to_be_visible()
+        expect(page.locator('#paste-config')).to_be_focused()
+        page.locator('#paste-config').click()
+        page.keyboard.press('Escape')
+        expect(page.locator('#paste-dialog')).not_to_be_visible()
+
+        pasted = yaml.safe_load(exported_yaml.read_text())
+        pasted['book']['title'] = 'Pasted reading list'
+        page.locator('#paste-config').click()
+        page.locator('#paste-yaml').fill(yaml.safe_dump(pasted, allow_unicode=True))
+        page.get_by_role('button', name='Load YAML', exact=True).click()
+        expect(page.locator('#paste-dialog')).not_to_be_visible()
+        expect(page.locator('#field-book-title')).to_have_value('Pasted reading list')
+        expect(preview.locator('#book-title')).to_have_text('Pasted reading list')
+        expect(preview.locator('.reference-card h3')).to_have_count(0)
+        page.locator('#export-format').select_option('yaml')
+        with page.expect_download() as pending:
+            page.locator('#download').click()
+        pasted_export = output / 'pasted-export.yaml'
+        pending.value.save_as(pasted_export)
+        assert build.load_data(pasted_export) == build.validate(pasted)
+        page.locator('#undo').click()
+        expect(page.locator('#field-book-title')).to_have_value('A new reading list')
+
         page.locator('#preview-size').select_option('phone')
         assert page.locator('#preview').bounding_box()['width'] <= 391
         if page.evaluate("(() => { try { return !!localStorage.getItem('book-reference-editor:draft:v1'); } catch { return false; } })()"):
@@ -122,11 +169,15 @@ def main():
         phone.on('pageerror', lambda error: errors.append(str(error)))
         phone.goto(editor.as_uri())
         expect(phone.locator('#field-book-title')).to_be_visible()
+        phone.locator('#paste-config').click()
+        expect(phone.locator('#paste-yaml')).to_be_focused()
+        assert phone.locator('#paste-dialog').bounding_box()['width'] <= 390
+        phone.locator('#cancel-paste').click()
         assert phone.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Editor must fit a narrow screen'
         phone.screenshot(path=str(output / 'editor-mobile.png'), full_page=True)
         assert not errors, errors
         browser.close()
-    print('Editor browser checks passed: forms, preview, undo, imports, YAML/HTML exports, drafts, and mobile layout.')
+    print('Editor browser checks passed: forms, quotes without titles, preview, undo, file/paste imports, YAML/HTML exports, drafts, and mobile layout.')
 
 
 if __name__ == '__main__':

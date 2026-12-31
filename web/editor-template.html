@@ -12,7 +12,9 @@
     <div><h1>Book reference editor</h1><p>Add your notes and resources, then export a file.</p></div>
     <div class="file-actions">
       <button type="button" id="new-book">New book</button>
+      <button type="button" id="load-example">Load example</button>
       <button type="button" id="open-config">Open file</button>
+      <button type="button" id="paste-config">Paste YAML</button>
       <input type="file" id="config-file" accept=".yaml,.yml,.html,.htm" hidden>
       <label class="sr-only" for="export-format">Export format</label>
       <select id="export-format"><option value="yaml">YAML config</option><option value="html">HTML page</option></select>
@@ -39,6 +41,7 @@
           <div class="section-heading"><h3 id="selected-reference-title">Edit reference</h3><button type="button" id="remove-reference" class="danger">Remove</button></div>
           <div class="reference-actions"><button type="button" id="move-up">Move up</button><button type="button" id="move-down">Move down</button><button type="button" id="duplicate-reference">Duplicate</button></div>
           <p class="hint">Pages are sorted numerically. Move changes the order of references on the same page.</p>
+          <p class="hint">Enter a title, a quote, or both.</p>
           <div id="reference-fields" class="fields"></div>
           <div class="section-heading"><h3>Resources</h3><button type="button" id="add-resource">Add resource</button></div>
           <div id="resources"></div>
@@ -52,6 +55,17 @@
       <div class="preview-canvas"><iframe id="preview" title="Book reference page preview" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe><p id="preview-empty" class="hint">Enter a book title to preview the page.</p></div>
     </section>
   </main>
+  <dialog id="paste-dialog" class="paste-dialog" aria-labelledby="paste-title" aria-describedby="paste-hint">
+    <form id="paste-yaml-form">
+      <h2 id="paste-title">Paste YAML</h2>
+      <p id="paste-hint" class="hint">Paste a complete book config. Loading it replaces the current book; you can use Undo to restore it.</p>
+      <label class="field" for="paste-yaml"><span>YAML config</span>
+        <textarea id="paste-yaml" rows="14" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="paste-error" autofocus></textarea>
+      </label>
+      <div id="paste-error" class="error" role="alert" hidden></div>
+      <div class="dialog-actions"><button type="button" id="cancel-paste">Cancel</button><button type="submit" class="primary">Load YAML</button></div>
+    </form>
+  </dialog>
   <datalist id="reference-types"><option value="reference"><option value="person"><option value="place"><option value="concept"><option value="event"><option value="invention"><option value="work"></datalist>
   <script type="application/json" id="editor-data">{{EDITOR_DATA}}</script>
   <script>{{YAML_JS}}</script>

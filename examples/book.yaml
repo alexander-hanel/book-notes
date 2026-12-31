@@ -1,43 +1,57 @@
-# Book details and references.
-# Fill in quote with text from your reading; empty quotes are hidden.
+# A populated example, not notes for a published book.
+# Page numbers and quoted text are illustrative; resource links are real.
 book:
-  title: Six Math Essentials
-  author: Terrence Tao 
+  title: Example book
+  author: Example author
+  description: >-
+    Sample notes on mathematics and computing. The page numbers and quoted
+    text are examples. Replace them with notes from your own book.
   links:
-    - label: Publisher and buying options
-      url: https://us.macmillan.com/books/9780374621797/sixmathessentials/
+    - label: Example publisher
+      url: https://example.com/publisher
+    - label: Example buying link
+      url: https://example.com/book
+
 # References are sorted by page automatically. Entries on the same page
 # appear together, in the order you write them here.
 references:
-  - page: 9
-    title: Thales of Miletus 
-    quote: ""
+  - page: 5
+    title: Thales of Miletus
+    kind: person
+    description: Read more about Thales and his place in the history of mathematics.
+    tags: [mathematics, history]
     resources:
       - type: link
         title: Thales of Miletus
         url: https://en.wikipedia.org/wiki/Thales_of_Miletus
-        # Optional image preview. Source: https://commons.wikimedia.org/wiki/File:Thales.jpg
+        # Source: https://commons.wikimedia.org/wiki/File:Thales.jpg
         image: https://upload.wikimedia.org/wikipedia/commons/4/45/Thales.jpg
         alt: An engraved portrait of Thales of Miletus
-        description: Wikipedia page 
+        description: Biography on Wikipedia, with an image preview.
       - type: link
-        title: Thales of Miletus
+        title: Thales of Miletus — reading excerpt
         url: https://assets.press.princeton.edu/chapters/s10065.pdf
-        description: Princeton Press [PDF]
+        description: A PDF from Princeton University Press.
+
+  # A quote can stand alone: no title or resources are required.
+  - page: 25
+    quote: |
+      A useful note records both the passage and the question it raises.
+      Leave enough context to understand it when you return.
+    note: Sample text demonstrating a quote without a title.
+    tags: [reading notes]
 
   - page: 25
     title: Charles Babbage
-    quote: ""
     kind: person
-    subtitle: Mathematician & inventor · 1791–1871
-    description: >-
-      Before electronic computers, Babbage imagined calculation carried out
-      by intricate arrangements of gears. His engines made that idea tangible.
-    tags: [invention, engineering]
+    subtitle: Mathematician and inventor
+    description: Explore Babbage's mechanical calculating engines through a biography and a demonstration.
+    tags: [computing, engineering]
     resources:
       - type: link
-        title: The mind behind the machine
+        title: Charles Babbage — biography
         url: https://www.computerhistory.org/babbage/charlesbabbage/
+        description: From the Computer History Museum.
       - type: youtube
         title: The Difference Engine in motion
         url: https://www.youtube.com/watch?v=KBuJqUfO4-w
@@ -45,59 +59,12 @@ references:
 
   - page: 48
     title: The Analytical Engine
-    quote: ""
     kind: invention
-    subtitle: A design ahead of its time
-    description: >-
-      A plan for a general-purpose mechanical computer. Its design separated
-      storage from processing and used punched cards to supply instructions.
-    note: Follow the thread back to page 5. This is the machine that inspired Lovelace’s notes.
-    tags: [machines, programming]
+    description: Compare the purposes of the Difference Engine and the Analytical Engine.
+    note: See the Babbage reference on page 25 for background and a video.
+    tags: [computing, machines]
     resources:
       - type: link
-        title: Two engines, two ambitions
+        title: The engines
         url: https://www.computerhistory.org/babbage/engines/
-        description: Explore the Difference Engine and the Analytical Engine.
-
-  - page: 48
-    title: The Jacquard loom
-    quote: ""
-    kind: invention
-    subtitle: Patterns become instructions
-    description: >-
-      Punched cards controlled complex woven patterns. The same idea helped
-      inspire a way to provide instructions to Babbage’s Analytical Engine.
-    tags: [textiles, punched cards]
-    resources:
-      - type: link
-        title: From weaving to computing
-        url: https://en.wikipedia.org/wiki/Jacquard_machine
-
-  - page: 76
-    title: Grace Hopper
-    quote: ""
-    kind: person
-    subtitle: Computer scientist · 1906–1992
-    description: >-
-      A pioneer of programming languages and compilers, Hopper helped make
-      programming more accessible through languages closer to human expression.
-    note: How does the language of a tool change who can use it?
-    tags: [languages, people]
-    resources:
-      - type: link
-        title: A life in computing
-        url: https://en.wikipedia.org/wiki/Grace_Hopper
-
-  - page: 112
-    title: Turning the handle
-    quote: ""
-    kind: concept
-    subtitle: A calculation, one step at a time
-    description: >-
-      The Difference Engine used repeated addition to calculate tables.
-      Following its mechanism is a way to see a procedure become a physical process.
-    tags: [mathematics, mechanisms]
-    resources:
-      - type: link
-        title: How the Difference Engine works
-        url: https://www.computerhistory.org/babbage/howitworks/
+        description: An overview from the Computer History Museum.

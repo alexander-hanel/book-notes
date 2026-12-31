@@ -95,7 +95,9 @@ def validate(data):
             raise InputError(f"{path}.page must be a positive integer.")
         result = {"page": page}
         for key in ("title", "quote", "kind", "subtitle", "description", "note"):
-            result[key] = text_field(ref, key, path, required=key in {"title", "kind"}, default="reference" if key == "kind" else "")
+            result[key] = text_field(ref, key, path, required=key == "kind", default="reference" if key == "kind" else "")
+        if not result["title"] and not result["quote"]:
+            raise InputError(f"{path}.title or {path}.quote must be a non-empty string.")
         tags = ref.get("tags", [])
         if not isinstance(tags, list) or any(not isinstance(tag, str) or not tag.strip() for tag in tags):
             raise InputError(f"{path}.tags must be a list of non-empty strings.")
@@ -188,9 +190,11 @@ def render_reference(ref, number):
     description = f'<p class="description">{escape(ref["description"])}</p>' if ref["description"] else ""
     note = f'<aside class="reading-note"><span>Note</span><p>{escape(ref["note"])}</p></aside>' if ref["note"] else ""
     kind = f'<p class="kind-label">{escape(ref["kind"])}</p>' if ref["kind"] != "reference" else ""
-    return f'''<article class="reference-card" data-kind="{escape(ref["kind"])}" data-search="{search}" aria-labelledby="ref-{number}">
-        {kind}<h3 id="ref-{number}">{escape(ref["title"])}</h3>{quote}{subtitle}{description}
-        <div class="resources">{resources}</div>{note}
+    title = f'<h3 id="ref-{number}">{escape(ref["title"])}</h3>' if ref["title"] else ""
+    label = f'aria-labelledby="ref-{number}"' if ref["title"] else f'aria-label="Quote on page {ref["page"]}"'
+    return f'''<article class="reference-card" data-kind="{escape(ref["kind"])}" data-search="{search}" {label}>
+        {kind}{title}{quote}{subtitle}{description}
+        {f'<div class="resources">{resources}</div>' if resources else ''}{note}
         {f'<div class="tags">{tags}</div>' if tags else ''}
       </article>'''
 

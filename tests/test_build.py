@@ -228,6 +228,30 @@ class BuildTests(unittest.TestCase):
             yaml_path.write_text(yaml.safe_dump(self.data), encoding="utf-8")
             self.assertEqual(build.load_data(yaml_path), build.validate(self.data))
 
+    def test_quote_without_title_renders_without_an_empty_heading(self):
+        quote = 'First line with <markup> & "quotes".\nSecond line.'
+        for fields in ({}, {"title": ""}, {"title": "  \n  "}):
+            with self.subTest(fields=fields):
+                self.data["references"] = [{"page": 5, "quote": quote, **fields}]
+                ref = build.validate(self.data)["references"][0]
+                self.assertEqual(ref["title"], "")
+                html = build.render_reference(ref, 1)
+                self.assertIn('<blockquote class="reference-quote">', html)
+                self.assertIn('&lt;markup&gt; &amp; &quot;quotes&quot;', html)
+                self.assertNotIn('<h3', html)
+                self.assertNotIn('aria-labelledby=', html)
+                self.assertNotIn('class="resources"', html)
+                article = ResourceElements(html).elements[0][1]
+                self.assertEqual(article["aria-label"], "Quote on page 5")
+                self.assertIn(quote.lower(), article["data-search"])
+
+    def test_reference_requires_a_title_or_quote(self):
+        for fields in ({}, {"title": "", "quote": ""}, {"title": " \n", "quote": " \n"}):
+            with self.subTest(fields=fields):
+                self.data["references"] = [{"page": 5, **fields}]
+                with self.assertRaisesRegex(build.InputError, r"references\[0\].title or references\[0\].quote"):
+                    build.validate(self.data)
+
     @unittest.skipUnless(importlib.util.find_spec("yaml"), "Optional PyYAML not installed")
     def test_unsafe_yaml_tags_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
