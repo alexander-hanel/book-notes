@@ -23,12 +23,18 @@ the default starting book.
    quote, or both. Optionally add a type, description, notes, and tags.
 3. Add resources: links, links with an image preview, YouTube videos, or images.
 4. Check the live preview. Select **Phone width** to check the narrow layout.
-5. Select **YAML config** or **HTML page**, then click **Download**.
+5. Select **YAML config** or **HTML page**, then click **Download** or **Copy YAML** / **Copy HTML**.
 
 **YAML config** is the editable source. **HTML page** is the finished reader you
 can open or share. The HTML export also contains its source config, so either
 format can be reopened through **Open file**. Older HTML files produced by the
 Python-only generator do not contain a config; open their YAML source instead.
+
+To store notes in a GitHub Gist, select **YAML config**, click **Copy YAML**, and
+paste the contents into a Gist file named `notes.yaml`. Save the Gist to keep your
+notes. To edit them later, copy the file's YAML text into **Paste YAML** and click
+**Load YAML**. If automatic clipboard copying is unavailable, the editor shows
+the exported text selected for manual copying with Ctrl+C or ⌘C.
 
 **Open file** accepts `.yaml`, `.yml`, and HTML pages exported by this editor.
 **Paste YAML** lets you paste a config directly in the browser, then click
@@ -53,7 +59,7 @@ duplicating, creating a new book, loading the example, pasting YAML, or opening 
 file. Text fields also support the browser's usual undo shortcut.
 
 Required fields are marked with `*`. The editor identifies invalid or incomplete
-fields and disables export until they are fixed. During an incomplete edit, the
+fields and disables downloading and copying until they are fixed. During an incomplete edit, the
 preview is explicitly marked as the last valid version.
 
 The editor contains all its scripts, styles, and YAML support. It works offline;

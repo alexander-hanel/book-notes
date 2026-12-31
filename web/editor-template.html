@@ -19,6 +19,7 @@
       <label class="sr-only" for="export-format">Export format</label>
       <select id="export-format"><option value="yaml">YAML config</option><option value="html">HTML page</option></select>
       <button type="button" id="download" class="primary">Download</button>
+      <button type="button" id="copy-export">Copy YAML</button>
     </div>
   </header>
   <div class="editor-status"><span id="save-status" role="status">Loading…</span><button type="button" id="undo" hidden>Undo</button><span id="file-status" role="status"></span></div>
@@ -55,7 +56,7 @@
       <div class="preview-canvas"><iframe id="preview" title="Book reference page preview" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe><p id="preview-empty" class="hint">Enter a book title to preview the page.</p></div>
     </section>
   </main>
-  <dialog id="paste-dialog" class="paste-dialog" aria-labelledby="paste-title" aria-describedby="paste-hint">
+  <dialog id="paste-dialog" class="config-dialog" aria-labelledby="paste-title" aria-describedby="paste-hint">
     <form id="paste-yaml-form">
       <h2 id="paste-title">Paste YAML</h2>
       <p id="paste-hint" class="hint">Paste a complete book config. Loading it replaces the current book; you can use Undo to restore it.</p>
@@ -64,6 +65,16 @@
       </label>
       <div id="paste-error" class="error" role="alert" hidden></div>
       <div class="dialog-actions"><button type="button" id="cancel-paste">Cancel</button><button type="submit" class="primary">Load YAML</button></div>
+    </form>
+  </dialog>
+  <dialog id="copy-dialog" class="config-dialog" aria-labelledby="copy-title" aria-describedby="copy-hint">
+    <form method="dialog">
+      <h2 id="copy-title">Copy export</h2>
+      <p id="copy-hint" class="hint">Copy the selected text with Ctrl+C or ⌘C, then paste it into your Gist or a text editor.</p>
+      <label class="field" for="copy-output"><span>Exported contents</span>
+        <textarea id="copy-output" rows="14" spellcheck="false" readonly autofocus></textarea>
+      </label>
+      <div class="dialog-actions"><button type="button" id="select-copy">Select all</button><button type="submit">Close</button></div>
     </form>
   </dialog>
   <datalist id="reference-types"><option value="reference"><option value="person"><option value="place"><option value="concept"><option value="event"><option value="invention"><option value="work"></datalist>

@@ -13,6 +13,7 @@
   let unsaved = false;
   let draftSaved = false;
   let hasPreview = false;
+  let copying = false;
   let timer;
   let importSequence = 0;
   const history = [];
@@ -68,11 +69,13 @@
       $('#preview-empty').hidden = true;
       $('#validation-error').hidden = true;
       $('#download').disabled = false;
+      $('#copy-export').disabled = copying;
       $('#preview-status').textContent = 'Preview is up to date.';
     } catch (error) {
       $('#validation-error').textContent = friendly(error);
       $('#validation-error').hidden = false;
       $('#download').disabled = true;
+      $('#copy-export').disabled = true;
       $('#preview-status').textContent = hasPreview ? 'Showing the last valid preview. Fix the field above to update it.' : 'Complete the required fields to preview and export.';
       const path = error.message.split(' ')[0].replace(/\[(\d+)\]/g, '.$1');
       [...document.querySelectorAll('[data-path]')].find(field => field.dataset.path === path)?.setAttribute('aria-invalid', 'true');
@@ -88,6 +91,7 @@
       $('#preview-status').textContent = 'Updating preview…';
       // Do not offer an export of a previous version while the form is changing.
       $('#download').disabled = true;
+      $('#copy-export').disabled = true;
       timer = setTimeout(updatePreview, 400);
     }
   }
@@ -321,20 +325,42 @@
     } catch (error) { showFileError(`Could not open ${file.name}. ${friendly(error)} Your current work has not been replaced.`); }
     finally { if (sequence === importSequence) $('#open-config').disabled = false; }
   });
+  function exportFile() {
+    const format = $('#export-format').value;
+    const contents = format === 'html' ? core.renderHTML(config, bundle.reader) : core.serialize(config, yaml);
+    const type = (format === 'html' ? 'text/html' : 'application/yaml') + ';charset=utf-8';
+    return { format, contents, type, name: core.filename(config.book.title, format) };
+  }
+  function updateCopyLabel() { $('#copy-export').textContent = `Copy ${$('#export-format').value.toUpperCase()}`; }
+  $('#export-format').addEventListener('change', updateCopyLabel);
   $('#download').addEventListener('click', () => {
     try {
-      const format = $('#export-format').value;
-      const validated = core.normalize(config);
-      const contents = format === 'html' ? core.renderHTML(validated, bundle.reader) : core.serialize(validated, yaml);
-      const url = URL.createObjectURL(new Blob([contents], { type: format === 'html' ? 'text/html;charset=utf-8' : 'application/yaml;charset=utf-8' }));
-      const anchor = el('a'); anchor.href = url; anchor.download = core.filename(config.book.title, format); document.body.append(anchor); anchor.click(); anchor.remove();
+      const file = exportFile();
+      const url = URL.createObjectURL(new Blob([file.contents], { type: file.type }));
+      const anchor = el('a'); anchor.href = url; anchor.download = file.name; document.body.append(anchor); anchor.click(); anchor.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      unsaved = false; $('#file-status').textContent = `Downloaded ${core.filename(config.book.title, format)}.`;
+      unsaved = false; $('#file-status').textContent = `Downloaded ${file.name}.`;
     } catch (error) { showFileError(friendly(error)); }
+  });
+  function selectCopyText() { $('#copy-output').focus(); $('#copy-output').select(); }
+  $('#select-copy').addEventListener('click', selectCopyText);
+  $('#copy-export').addEventListener('click', async () => {
+    let file;
+    try { file = exportFile(); }
+    catch (error) { showFileError(friendly(error)); return; }
+    copying = true; $('#copy-export').disabled = true;
+    try {
+      await navigator.clipboard.writeText(file.contents);
+      $('#file-status').textContent = `Copied ${file.format.toUpperCase()}. Paste it into your Gist or a text editor.`;
+    } catch {
+      $('#copy-title').textContent = `Copy ${file.format.toUpperCase()}`;
+      $('#copy-output').value = file.contents;
+      $('#copy-dialog').showModal(); selectCopyText();
+    } finally { copying = false; $('#copy-export').disabled = $('#download').disabled; }
   });
   $('#preview-size').addEventListener('change', event => $('.preview-canvas').classList.toggle('phone', event.target.value === 'phone'));
   window.addEventListener('beforeunload', event => {
     if (unsaved && !draftSaved) { event.preventDefault(); event.returnValue = ''; }
   });
-  renderAll(); saveDraft(); updatePreview();
+  updateCopyLabel(); renderAll(); saveDraft(); updatePreview();
 })();

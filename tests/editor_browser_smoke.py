@@ -33,6 +33,7 @@ def main():
         expect(page.frame_locator('#preview').locator('#book-title')).to_have_text('The Shape of an Idea')
         page.locator('#new-book').click()
         expect(page.locator('#download')).to_be_disabled()
+        expect(page.locator('#copy-export')).to_be_disabled()
         page.locator('#load-example').click()
         expect(page.locator('#field-book-title')).to_have_value('The Shape of an Idea')
         expect(page.locator('#download')).to_be_enabled()
@@ -93,7 +94,28 @@ def main():
         assert exported_data['references'][0]['resources'][0]['image'] == 'https://example.com/image.png'
         assert 'image' not in exported_data['references'][0]['resources'][1]
 
+        # Exercise both clipboard outcomes without changing the system clipboard.
+        page.evaluate("Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: async text => { window.copiedExport = text; }}})")
+        page.locator('#copy-export').click()
+        expect(page.locator('#file-status')).to_contain_text('Copied YAML')
+        copied_yaml = page.evaluate('window.copiedExport')
+        assert copied_yaml == exported_yaml.read_text()
+        assert yaml.safe_load(copied_yaml) == exported_data
+        expect(page.locator('#copy-dialog')).not_to_be_visible()
+
+        for unavailable in (False, True):
+            page.evaluate("unavailable => Object.defineProperty(navigator, 'clipboard', {configurable: true, value: unavailable ? undefined : {writeText: async () => { throw new Error('Clipboard denied'); }}})", unavailable)
+            page.locator('#copy-export').click()
+            expect(page.locator('#copy-dialog')).to_be_visible()
+            expect(page.locator('#copy-output')).to_have_value(copied_yaml)
+            assert page.locator('#copy-output').evaluate('(field) => field.readOnly && field.selectionStart === 0 && field.selectionEnd === field.value.length')
+            page.locator('#select-copy').click()
+            expect(page.locator('#copy-output')).to_be_focused()
+            page.locator('#copy-dialog').get_by_role('button', name='Close', exact=True).click()
+            expect(page.locator('#copy-export')).to_be_focused()
+
         page.locator('#export-format').select_option('html')
+        expect(page.locator('#copy-export')).to_have_text('Copy HTML')
         with page.expect_download() as pending:
             page.locator('#download').click()
         exported_html = output / 'editor-export.html'
@@ -138,7 +160,7 @@ def main():
         page.keyboard.press('Escape')
         expect(page.locator('#paste-dialog')).not_to_be_visible()
 
-        pasted = yaml.safe_load(exported_yaml.read_text())
+        pasted = yaml.safe_load(copied_yaml)
         pasted['book']['title'] = 'Pasted reading list'
         page.locator('#paste-config').click()
         page.locator('#paste-yaml').fill(yaml.safe_dump(pasted, allow_unicode=True))
@@ -195,11 +217,16 @@ def main():
         expect(phone.locator('#paste-yaml')).to_be_focused()
         assert phone.locator('#paste-dialog').bounding_box()['width'] <= 390
         phone.locator('#cancel-paste').click()
+        phone.evaluate("Object.defineProperty(navigator, 'clipboard', {configurable: true, value: undefined})")
+        phone.locator('#copy-export').click()
+        expect(phone.locator('#copy-output')).to_be_visible()
+        assert phone.locator('#copy-dialog').bounding_box()['width'] <= 390
+        phone.locator('#copy-dialog').get_by_role('button', name='Close', exact=True).click()
         assert phone.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Editor must fit a narrow screen'
         phone.screenshot(path=str(output / 'editor-mobile.png'), full_page=True)
         assert not errors, errors
         browser.close()
-    print('Editor browser checks passed: forms, quotes without titles, preview, undo, file/paste imports, YAML/HTML exports, drafts, and mobile layout.')
+    print('Editor browser checks passed: forms, quotes without titles, preview, undo, file/paste imports, YAML/HTML downloads and copying, drafts, and mobile layout.')
 
 
 if __name__ == '__main__':
