@@ -39,6 +39,12 @@ summary { cursor: pointer; font-weight: 600; font-size: 16px; padding-bottom: 15
 .fields { display: grid; gap: 13px; }
 .field { display: grid; gap: 5px; min-width: 0; }
 .field > span { font-size: 12px; font-weight: 500; }
+.resource-type-field { border: 0; padding: 0; margin: 0; min-width: 0; }
+.resource-type-field legend { padding: 0; margin-bottom: 6px; font-size: 12px; font-weight: 500; }
+.resource-types { display: flex; flex-wrap: wrap; gap: 8px; }
+.resource-type-choice { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px; border: 1px solid #cbd2c9; border-radius: 4px; font-size: 12px; cursor: pointer; }
+.resource-type-choice.is-selected { background: #edf2e9; border-color: #63836a; }
+.resource-type-choice input { flex: none; width: 16px; height: 16px; margin: 0; padding: 0; accent-color: #315a43; cursor: pointer; }
 .required { color: #9b3528; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 20px 0 10px; }
@@ -71,12 +77,15 @@ summary { cursor: pointer; font-weight: 600; font-size: 16px; padding-bottom: 15
 .config-dialog textarea { font-family: ui-monospace, monospace; font-size: 13px; min-height: 160px; max-height: 50dvh; tab-size: 2; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
 @media (max-width: 1000px) { .editor-header { align-items: flex-start; flex-direction: column; gap: 12px; } .workspace { grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); } }
-@media (max-width: 740px) {
+@media (max-width: 740px), (any-pointer: coarse) {
+  /* Let touch browsers scroll the document when a keyboard or picker opens. */
   body { display: block; height: auto; overflow: auto; }
   .editor-header { padding: 16px; } h1 { font-size: 20px; } .editor-status { padding-inline: 16px; }
   .workspace { display: block; height: auto; } .form-pane { padding: 18px 16px; overflow: visible; border-right: 0; }
   .preview-pane { padding: 18px 12px; border-top: 1px solid #dce1d9; height: 650px; }
   .file-actions { width: 100%; } .file-actions select { flex: 1; min-width: 120px; }
+  input, textarea, select, .file-actions select, .preview-heading select, .config-dialog textarea { font-size: 16px; }
+  .resource-type-choice { min-height: 44px; font-size: 14px; }
 }
 </style>
 </head>
@@ -489,7 +498,7 @@ THE SOFTWARE.
     result.addEventListener('click', action);
     return result;
   }
-  function field(label, path, { type = 'text', required = false, rows = 3, placeholder = '', options, tags = false, onChange } = {}) {
+  function field(label, path, { type = 'text', required = false, rows = 3, placeholder = '', options, tags = false } = {}) {
     const wrapper = el('label', 'field');
     wrapper.append(el('span', '', label + (required ? ' *' : '')));
     const input = el(options ? 'select' : type === 'textarea' ? 'textarea' : 'input');
@@ -506,7 +515,6 @@ THE SOFTWARE.
       let value = type === 'number' ? (input.value === '' ? '' : Number(input.value)) : input.value;
       if (tags) value = value.split(/\r?\n/).map(tag => tag.trim()).filter(Boolean);
       set(path, value);
-      if (onChange) onChange(value);
       if (/^references\.\d+\.(title|quote|page)$/.test(path)) renderReferenceList();
       changed();
     });
@@ -515,6 +523,29 @@ THE SOFTWARE.
   }
   function row(...fields) { const result = el('div', 'field-row'); result.append(...fields); return result; }
   function focusPath(path) { document.getElementById('field-' + path.replace(/\./g, '-'))?.focus(); }
+  function resourceTypeField(path, onChange) {
+    const group = el('fieldset', 'resource-type-field');
+    group.id = 'field-' + path.replace(/\./g, '-');
+    group.dataset.path = path;
+    group.append(el('legend', '', 'Resource type'));
+    const choices = el('div', 'resource-types');
+    for (const [value, caption] of [['link', 'Link'], ['youtube', 'YouTube video'], ['image', 'Image']]) {
+      const choice = el('label', 'resource-type-choice');
+      const input = el('input');
+      input.type = 'radio'; input.name = path; input.value = value;
+      input.id = `${group.id}-${value}`; input.checked = get(path) === value;
+      choice.classList.toggle('is-selected', input.checked);
+      input.addEventListener('change', () => {
+        if (!input.checked) return;
+        set(path, value);
+        for (const option of choices.children) option.classList.toggle('is-selected', option.querySelector('input').checked);
+        onChange(value); changed();
+      });
+      choice.append(input, el('span', '', caption)); choices.append(choice);
+    }
+    group.append(choices);
+    return group;
+  }
 
   function renderBook() {
     $('#book-fields').replaceChildren(
@@ -592,19 +623,16 @@ THE SOFTWARE.
       const imageField = field('Preview image URL (optional)', `${path}.image`, { type: 'url', placeholder: 'https://…' });
       const altField = field('Image description / alt text', `${path}.alt`);
       function updateTypeFields(type) {
-        // Keep the live controls attached while the browser closes its native select menu.
+        // Only update labels and visibility; never replace the live inputs.
         urlField.firstElementChild.textContent = `${type === 'youtube' ? 'YouTube URL' : type === 'image' ? 'Image URL' : 'Link URL'} *`;
         imageField.hidden = type !== 'link';
         imageField.querySelector('input').disabled = imageField.hidden;
         altField.hidden = type === 'youtube';
         altField.querySelector('input').disabled = altField.hidden;
       }
-      const typeField = field('Resource type', `${path}.type`, {
-        options: [['link', 'Link'], ['youtube', 'YouTube video'], ['image', 'Image']],
-        onChange: type => {
-          if (type !== 'link') { delete item.image; imageField.querySelector('input').value = ''; }
-          updateTypeFields(type);
-        },
+      const typeField = resourceTypeField(`${path}.type`, type => {
+        if (type !== 'link') { delete item.image; imageField.querySelector('input').value = ''; }
+        updateTypeFields(type);
       });
       fields.append(typeField, field('Title', `${path}.title`, { required: true }), urlField, imageField, altField);
       fields.append(field('Caption', `${path}.description`, { type: 'textarea', rows: 2 }));

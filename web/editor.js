@@ -116,7 +116,7 @@
     result.addEventListener('click', action);
     return result;
   }
-  function field(label, path, { type = 'text', required = false, rows = 3, placeholder = '', options, tags = false, onChange } = {}) {
+  function field(label, path, { type = 'text', required = false, rows = 3, placeholder = '', options, tags = false } = {}) {
     const wrapper = el('label', 'field');
     wrapper.append(el('span', '', label + (required ? ' *' : '')));
     const input = el(options ? 'select' : type === 'textarea' ? 'textarea' : 'input');
@@ -133,7 +133,6 @@
       let value = type === 'number' ? (input.value === '' ? '' : Number(input.value)) : input.value;
       if (tags) value = value.split(/\r?\n/).map(tag => tag.trim()).filter(Boolean);
       set(path, value);
-      if (onChange) onChange(value);
       if (/^references\.\d+\.(title|quote|page)$/.test(path)) renderReferenceList();
       changed();
     });
@@ -142,6 +141,29 @@
   }
   function row(...fields) { const result = el('div', 'field-row'); result.append(...fields); return result; }
   function focusPath(path) { document.getElementById('field-' + path.replace(/\./g, '-'))?.focus(); }
+  function resourceTypeField(path, onChange) {
+    const group = el('fieldset', 'resource-type-field');
+    group.id = 'field-' + path.replace(/\./g, '-');
+    group.dataset.path = path;
+    group.append(el('legend', '', 'Resource type'));
+    const choices = el('div', 'resource-types');
+    for (const [value, caption] of [['link', 'Link'], ['youtube', 'YouTube video'], ['image', 'Image']]) {
+      const choice = el('label', 'resource-type-choice');
+      const input = el('input');
+      input.type = 'radio'; input.name = path; input.value = value;
+      input.id = `${group.id}-${value}`; input.checked = get(path) === value;
+      choice.classList.toggle('is-selected', input.checked);
+      input.addEventListener('change', () => {
+        if (!input.checked) return;
+        set(path, value);
+        for (const option of choices.children) option.classList.toggle('is-selected', option.querySelector('input').checked);
+        onChange(value); changed();
+      });
+      choice.append(input, el('span', '', caption)); choices.append(choice);
+    }
+    group.append(choices);
+    return group;
+  }
 
   function renderBook() {
     $('#book-fields').replaceChildren(
@@ -219,19 +241,16 @@
       const imageField = field('Preview image URL (optional)', `${path}.image`, { type: 'url', placeholder: 'https://…' });
       const altField = field('Image description / alt text', `${path}.alt`);
       function updateTypeFields(type) {
-        // Keep the live controls attached while the browser closes its native select menu.
+        // Only update labels and visibility; never replace the live inputs.
         urlField.firstElementChild.textContent = `${type === 'youtube' ? 'YouTube URL' : type === 'image' ? 'Image URL' : 'Link URL'} *`;
         imageField.hidden = type !== 'link';
         imageField.querySelector('input').disabled = imageField.hidden;
         altField.hidden = type === 'youtube';
         altField.querySelector('input').disabled = altField.hidden;
       }
-      const typeField = field('Resource type', `${path}.type`, {
-        options: [['link', 'Link'], ['youtube', 'YouTube video'], ['image', 'Image']],
-        onChange: type => {
-          if (type !== 'link') { delete item.image; imageField.querySelector('input').value = ''; }
-          updateTypeFields(type);
-        },
+      const typeField = resourceTypeField(`${path}.type`, type => {
+        if (type !== 'link') { delete item.image; imageField.querySelector('input').value = ''; }
+        updateTypeFields(type);
       });
       fields.append(typeField, field('Title', `${path}.title`, { required: true }), urlField, imageField, altField);
       fields.append(field('Caption', `${path}.description`, { type: 'textarea', rows: 2 }));

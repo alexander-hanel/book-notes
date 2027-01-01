@@ -62,6 +62,10 @@ Required fields are marked with `*`. The editor identifies invalid or incomplete
 fields and disables downloading and copying until they are fixed. During an incomplete edit, the
 preview is explicitly marked as the last valid version.
 
+Resource types use **Link**, **YouTube video**, and **Image** radio buttons.
+On touch devices, including iPads, the form and preview are stacked and the
+whole page scrolls. Input text is larger to keep editing comfortable.
+
 The editor contains all its scripts, styles, and YAML support. It works offline;
 linked websites, remote images, and YouTube playback require internet access.
 Reference and book content stays in your browser; opening a preview with remote
@@ -261,6 +265,6 @@ BOOK_NOTES_BROWSER=webkit python3 tests/editor_browser_smoke.py
 ```
 
 Set `BOOK_NOTES_CHROMIUM` to use an existing Chromium executable. Browser checks
-include desktop/mobile layouts, resource type changes, URL focus and caret
+include desktop/mobile/tablet layouts, resource type changes, URL focus and caret
 position, file import/export, previews, validation, and
 operation from local HTML files. Generated test artifacts go in `output/`.

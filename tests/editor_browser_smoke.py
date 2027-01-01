@@ -72,9 +72,11 @@ def main():
         resource_type = page.locator('#field-references-0-resources-1-type')
         video_url = page.locator('#field-references-0-resources-1-url')
         for kind, label in (('youtube', 'YouTube URL *'), ('image', 'Image URL *'), ('link', 'Link URL *'), ('youtube', 'YouTube URL *')):
-            resource_type.focus()
-            resource_type.select_option(kind)
-            expect(resource_type).to_be_focused()
+            choice = resource_type.locator(f'input[value="{kind}"]')
+            choice.focus()
+            choice.check()
+            expect(choice).to_be_checked()
+            expect(choice).to_be_focused()
             assert page.evaluate('window.resourceControls.every(control => control.isConnected && document.getElementById(control.id) === control)'), 'Changing resource type must keep the live inputs attached'
             expect(video_url.locator('..').locator('span')).to_have_text(label)
             image_url = page.locator('#field-references-0-resources-1-image')
@@ -270,6 +272,40 @@ def main():
         phone.locator('#copy-dialog').get_by_role('button', name='Close', exact=True).click()
         assert phone.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Editor must fit a narrow screen'
         phone.screenshot(path=str(output / 'editor-mobile.png'), full_page=True)
+
+        if engine != 'firefox':
+            tablet_context = browser.new_context(viewport={'width': 820, 'height': 1180}, is_mobile=True, has_touch=True)
+            tablet_context.route('https://**', lambda route: route.abort())
+            tablet_context.route('http://**', lambda route: route.abort())
+            tablet = tablet_context.new_page()
+            tablet.on('pageerror', lambda error: errors.append(str(error)))
+            tablet.goto(editor.as_uri())
+            tablet.locator('#reference-list button').first.click()
+            tablet.locator('#add-resource').click()
+            group = tablet.locator('#resources .item').last
+            group.get_by_label('Title', exact=False).fill('Tablet video')
+            tablet_url = group.locator('input[type="url"]').first
+            tablet_url.fill('https://youtu.be/KBuJqUfO4-w')
+            for width, height in ((820, 1180), (1180, 820)):
+                tablet.set_viewport_size({'width': width, 'height': height})
+                assert tablet.evaluate("matchMedia('(any-pointer: coarse)').matches")
+                for kind in ('image', 'link', 'youtube'):
+                    choice = group.locator(f'input[type="radio"][value="{kind}"]')
+                    choice.tap()
+                    expect(choice).to_be_checked()
+                tablet_url.tap()
+                expect(tablet_url).to_be_focused()
+                expect(group.locator('input[type="url"]').nth(1)).to_be_hidden()
+                assert tablet_url.evaluate('(input) => parseFloat(getComputedStyle(input).fontSize) >= 16')
+                assert tablet.evaluate("getComputedStyle(document.querySelector('.form-pane')).overflowY === 'visible'"), 'Tablets should scroll the document, not a nested form pane'
+                assert tablet.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Tablet editor must not overflow sideways'
+                tablet_url.press('End')
+                tablet_url.press_sequentially('?t=30' if width == 820 else '&feature=share')
+                expect(tablet.locator('#preview-status')).to_have_text('Preview is up to date.')
+                expect(tablet_url).to_be_focused()
+                assert tablet_url.evaluate('(input) => input.selectionStart === input.value.length'), 'Tablet preview updates must preserve the caret'
+            tablet.screenshot(path=str(output / 'editor-tablet.png'), full_page=True)
+            tablet_context.close()
         assert not errors, errors
         browser.close()
     print('Editor browser checks passed: forms, quotes without titles, preview, undo, file/paste imports, YAML/HTML downloads and copying, drafts, and mobile layout.')
