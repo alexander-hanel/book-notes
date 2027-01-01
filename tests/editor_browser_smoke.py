@@ -52,49 +52,38 @@ def main():
         page.locator('#field-book-links-0-url').fill('https://example.com/book')
         page.locator('#add-reference').click()
         page.locator('#field-references-0-page').fill('25')
-        expect(page.locator('#validation-error')).to_contain_text('title or')
+        expect(page.locator('#validation-error')).to_contain_text('must include text')
         assert not page.locator('#field-references-0-title').evaluate('(field) => field.required')
         page.locator('#field-references-0-quote').fill('First quoted line.\nSecond quoted line.')
+        page.locator('#field-references-0-note').fill('My notes about this passage.')
         expect(page.locator('#reference-list')).to_contain_text('First quoted line.')
+        page.locator('#reference-more > summary').click()
         page.locator('#field-references-0-tags').fill('history\none, two')
-        page.locator('#add-resource').click()
-        page.locator('#field-references-0-resources-0-title').fill('An article')
+        for action in ('#add-link', '#add-image', '#add-youtube'):
+            expect(page.locator('#reference-editor').locator(action)).to_be_visible()
+        page.locator('#add-link').click()
+        expect(page.locator('#field-references-0-resources-0-url')).to_be_focused()
         page.locator('#field-references-0-resources-0-url').fill('https://example.com/article')
+        page.locator('#field-references-0-resources-0-title').fill('An article')
+        page.locator('#resources .item').nth(0).locator('details > summary').click()
         page.locator('#field-references-0-resources-0-image').fill('https://example.com/image.png')
         page.locator('#field-references-0-resources-0-alt').fill('Image description')
-        page.locator('#add-resource').click()
-        page.locator('#field-references-0-resources-1-title').fill('A video')
+        page.evaluate("window.referenceControls = [...document.querySelectorAll('#reference-editor input, #reference-editor textarea')]")
+        page.locator('#add-youtube').click()
+        expect(page.locator('#field-references-0-resources-1-url')).to_be_focused()
         page.locator('#field-references-0-resources-1-url').fill('https://youtu.be/KBuJqUfO4-w')
+        page.locator('#field-references-0-resources-1-title').fill('A video')
+        page.locator('#resources .item').nth(1).locator('details > summary').click()
         page.locator('#field-references-0-resources-1-description').fill('Video caption')
-        page.evaluate("""() => {
-            window.resourceControls = [...document.querySelectorAll('#resources input, #resources textarea, #resources select')];
-        }""")
-        resource_type = page.locator('#field-references-0-resources-1-type')
+        page.locator('#add-image').click()
+        expect(page.locator('#field-references-0-resources-2-url')).to_be_focused()
+        page.locator('#field-references-0-resources-2-url').fill('https://example.com/illustration.png')
+        page.locator('#field-references-0-resources-2-alt').fill('An illustration')
+        assert page.evaluate('window.referenceControls.every(control => control.isConnected && document.getElementById(control.id) === control)'), 'Adding content must keep existing fields attached'
+        assert page.locator('#resources .item').evaluate_all('(items) => items.map(item => item.dataset.resourceType)') == ['link', 'youtube', 'image']
+        expect(page.locator('#field-references-0-note')).to_have_value('My notes about this passage.')
+        expect(page.locator('#field-references-0-resources-0-image')).to_have_value('https://example.com/image.png')
         video_url = page.locator('#field-references-0-resources-1-url')
-        for kind, label in (('youtube', 'YouTube URL *'), ('image', 'Image URL *'), ('link', 'Link URL *'), ('youtube', 'YouTube URL *')):
-            choice = resource_type.locator(f'input[value="{kind}"]')
-            choice.focus()
-            choice.check()
-            expect(choice).to_be_checked()
-            expect(choice).to_be_focused()
-            assert page.evaluate('window.resourceControls.every(control => control.isConnected && document.getElementById(control.id) === control)'), 'Changing resource type must keep the live inputs attached'
-            expect(video_url.locator('..').locator('span')).to_have_text(label)
-            image_url = page.locator('#field-references-0-resources-1-image')
-            alt = page.locator('#field-references-0-resources-1-alt')
-            if kind == 'link':
-                expect(image_url).to_be_visible()
-                expect(image_url).to_be_enabled()
-            else:
-                expect(image_url).to_be_hidden()
-                expect(image_url).to_be_disabled()
-            if kind == 'youtube':
-                expect(alt).to_be_hidden()
-                expect(alt).to_be_disabled()
-            else:
-                expect(alt).to_be_visible()
-            expect(page.locator('#field-references-0-resources-1-title')).to_have_value('A video')
-            expect(page.locator('#field-references-0-resources-1-description')).to_have_value('Video caption')
-            expect(page.locator('#field-references-0-resources-0-image')).to_have_value('https://example.com/image.png')
 
         video_url.click()
         expect(video_url).to_be_focused()
@@ -118,6 +107,8 @@ def main():
         expect(preview.locator('.book-link')).to_have_text('Publisher')
         expect(preview.locator('.link-preview')).to_have_count(1)
         expect(preview.locator('.video-play')).to_have_count(1)
+        expect(preview.locator('.image-resource')).to_have_count(1)
+        expect(preview.locator('.reference-card')).to_have_count(1)
         page.screenshot(path=str(output / 'editor-desktop.png'), full_page=True)
 
         page.locator('#duplicate-reference').click()
@@ -141,6 +132,9 @@ def main():
         assert exported_data['references'][0]['tags'] == ['history', 'one, two']
         assert exported_data['references'][0]['resources'][0]['image'] == 'https://example.com/image.png'
         assert 'image' not in exported_data['references'][0]['resources'][1]
+        assert exported_data['references'][0]['note'] == 'My notes about this passage.'
+        assert exported_data['references'][0]['resources'][2]['type'] == 'image'
+        assert 'title' not in exported_data['references'][0]['resources'][2]
 
         # Exercise both clipboard outcomes without changing the system clipboard.
         page.evaluate("Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: async text => { window.copiedExport = text; }}})")
@@ -281,21 +275,17 @@ def main():
             tablet.on('pageerror', lambda error: errors.append(str(error)))
             tablet.goto(editor.as_uri())
             tablet.locator('#reference-list button').first.click()
-            tablet.locator('#add-resource').click()
+            tablet.locator('#add-youtube').tap()
             group = tablet.locator('#resources .item').last
-            group.get_by_label('Title', exact=False).fill('Tablet video')
+            group.get_by_label('Video title (optional)', exact=True).fill('Tablet video')
             tablet_url = group.locator('input[type="url"]').first
             tablet_url.fill('https://youtu.be/KBuJqUfO4-w')
             for width, height in ((820, 1180), (1180, 820)):
                 tablet.set_viewport_size({'width': width, 'height': height})
                 assert tablet.evaluate("matchMedia('(any-pointer: coarse)').matches")
-                for kind in ('image', 'link', 'youtube'):
-                    choice = group.locator(f'input[type="radio"][value="{kind}"]')
-                    choice.tap()
-                    expect(choice).to_be_checked()
                 tablet_url.tap()
                 expect(tablet_url).to_be_focused()
-                expect(group.locator('input[type="url"]').nth(1)).to_be_hidden()
+                expect(group.locator('input[type="url"]')).to_have_count(1)
                 assert tablet_url.evaluate('(input) => parseFloat(getComputedStyle(input).fontSize) >= 16')
                 assert tablet.evaluate("getComputedStyle(document.querySelector('.form-pane')).overflowY === 'visible'"), 'Tablets should scroll the document, not a nested form pane'
                 assert tablet.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'Tablet editor must not overflow sideways'

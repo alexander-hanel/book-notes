@@ -20,7 +20,7 @@
 
   function blankBook() { return { book: { title: '', author: '', edition: '', description: '', links: [] }, references: [] }; }
   function blankReference(page = 1) { return { page, title: '', quote: '', kind: 'reference', subtitle: '', description: '', note: '', tags: [], resources: [] }; }
-  function blankResource() { return { type: 'link', title: '', url: '', description: '', alt: '' }; }
+  function blankResource(type) { return { type, title: '', url: '', description: '', alt: '' }; }
   function showFileError(message = '') { $('#file-error').textContent = message; $('#file-error').hidden = !message; }
   function snapshot(label) {
     history.push({ config: clone(config), selected, sourceName, label });
@@ -55,7 +55,7 @@
   function friendly(error) {
     return error.message.replace(/references\[(\d+)\]/g, (_, n) => `Reference ${Number(n) + 1}`)
       .replace(/book\.links\[(\d+)\]/g, (_, n) => `Book link ${Number(n) + 1}`)
-      .replace(/\.resources\[(\d+)\]/g, (_, n) => `, resource ${Number(n) + 1}`)
+      .replace(/\.resources\[(\d+)\]/g, (_, n) => `, item ${Number(n) + 1}`)
       .replace(/book\.title/g, 'Book title').replace(/\.url/g, ' URL').replace(/\.image/g, ' image URL')
       .replace(/\.(title|quote|label|page|kind)/g, ' $1');
   }
@@ -116,54 +116,33 @@
     result.addEventListener('click', action);
     return result;
   }
-  function field(label, path, { type = 'text', required = false, rows = 3, placeholder = '', options, tags = false } = {}) {
+  function field(label, path, { type = 'text', required = false, rows = 3, placeholder = '', tags = false, hint = '' } = {}) {
     const wrapper = el('label', 'field');
     wrapper.append(el('span', '', label + (required ? ' *' : '')));
-    const input = el(options ? 'select' : type === 'textarea' ? 'textarea' : 'input');
+    const input = el(type === 'textarea' ? 'textarea' : 'input');
     input.id = 'field-' + path.replace(/\./g, '-');
     input.dataset.path = path;
-    if (options) for (const [value, text] of options) { const option = el('option', '', text); option.value = value; input.append(option); }
-    else if (type === 'textarea') input.rows = rows;
+    if (type === 'textarea') input.rows = rows;
     else { input.type = type; if (type === 'number') { input.min = '1'; input.step = '1'; input.inputMode = 'numeric'; } }
     if (path.endsWith('.kind')) input.setAttribute('list', 'reference-types');
     input.required = required;
     input.placeholder = placeholder;
     input.value = tags ? get(path).join('\n') : get(path) ?? '';
-    input.addEventListener(options ? 'change' : 'input', () => {
+    input.addEventListener('input', () => {
       let value = type === 'number' ? (input.value === '' ? '' : Number(input.value)) : input.value;
       if (tags) value = value.split(/\r?\n/).map(tag => tag.trim()).filter(Boolean);
       set(path, value);
-      if (/^references\.\d+\.(title|quote|page)$/.test(path)) renderReferenceList();
+      if (/^references\.\d+\.(title|quote|note|description|subtitle|page)$/.test(path) || /^references\.\d+\.resources\.\d+\.(title|url)$/.test(path)) renderReferenceList();
       changed();
     });
     wrapper.append(input);
+    if (hint) {
+      const help = el('small', 'field-hint', hint); help.id = input.id + '-hint';
+      input.setAttribute('aria-describedby', help.id); wrapper.append(help);
+    }
     return wrapper;
   }
-  function row(...fields) { const result = el('div', 'field-row'); result.append(...fields); return result; }
   function focusPath(path) { document.getElementById('field-' + path.replace(/\./g, '-'))?.focus(); }
-  function resourceTypeField(path, onChange) {
-    const group = el('fieldset', 'resource-type-field');
-    group.id = 'field-' + path.replace(/\./g, '-');
-    group.dataset.path = path;
-    group.append(el('legend', '', 'Resource type'));
-    const choices = el('div', 'resource-types');
-    for (const [value, caption] of [['link', 'Link'], ['youtube', 'YouTube video'], ['image', 'Image']]) {
-      const choice = el('label', 'resource-type-choice');
-      const input = el('input');
-      input.type = 'radio'; input.name = path; input.value = value;
-      input.id = `${group.id}-${value}`; input.checked = get(path) === value;
-      choice.classList.toggle('is-selected', input.checked);
-      input.addEventListener('change', () => {
-        if (!input.checked) return;
-        set(path, value);
-        for (const option of choices.children) option.classList.toggle('is-selected', option.querySelector('input').checked);
-        onChange(value); changed();
-      });
-      choice.append(input, el('span', '', caption)); choices.append(choice);
-    }
-    group.append(choices);
-    return group;
-  }
 
   function renderBook() {
     $('#book-fields').replaceChildren(
@@ -179,10 +158,10 @@
     for (const [caption, delta] of [['↑', -1], ['↓', 1]]) controls.append(button(caption, () => {
       snapshot(`move ${label}`);
       [array[index], array[index + delta]] = [array[index + delta], array[index]];
-      renderItems(); changed({ immediate: true }); focusPath(`${path}.${index + delta}.${label === 'link' ? 'label' : 'title'}`);
+      renderItems(); renderReferenceList(); changed({ immediate: true }); focusPath(`${path}.${index + delta}.${label === 'link' ? 'label' : 'url'}`);
     }, { disabled: index + delta < 0 || index + delta >= array.length, title: `Move ${label} ${index + 1} ${delta < 0 ? 'up' : 'down'}` }));
     controls.append(button('Remove', () => {
-      snapshot(`remove ${label}`); array.splice(index, 1); renderItems(); changed({ immediate: true });
+      snapshot(`remove ${label}`); array.splice(index, 1); renderItems(); renderReferenceList(); changed({ immediate: true });
     }, { danger: true, title: `Remove ${label} ${index + 1}` }));
     parent.append(controls);
   }
@@ -201,8 +180,9 @@
     $('#no-references').hidden = config.references.length > 0;
     const list = $('#reference-list'); list.replaceChildren();
     config.references.forEach((ref, index) => {
-      const quote = ref.quote.trim().replace(/\s+/g, ' ');
-      const caption = ref.title.trim() || (quote.length > 60 ? quote.slice(0, 60) + '…' : quote) || 'New reference';
+      const text = [ref.title, ref.quote, ref.note, ref.description, ref.subtitle, ...ref.resources.flatMap(item => [item.title, item.url])].find(value => value?.trim()) || 'New reference';
+      const summary = text.trim().replace(/\s+/g, ' ');
+      const caption = summary.length > 60 ? summary.slice(0, 60) + '…' : summary;
       const choice = button(`Page ${ref.page || '—'} · ${caption}`, () => {
         selected = index; $('#book-details').open = false; renderReferenceList(); renderReference(); saveDraft(); updatePreview();
         $('#reference-editor').scrollIntoView({ block: 'nearest', behavior: 'instant' });
@@ -210,7 +190,7 @@
       if (selected === index) choice.setAttribute('aria-current', 'true');
       list.append(choice);
     });
-    $('#selected-reference-title').textContent = selected < 0 ? 'Edit reference' : `Edit reference ${selected + 1}`;
+    $('#selected-reference-title').textContent = selected < 0 ? 'Reference' : `Reference ${selected + 1}`;
   }
   function renderReference() {
     const ref = config.references[selected];
@@ -219,44 +199,56 @@
     const path = `references.${selected}`;
     $('#move-up').disabled = selected === 0;
     $('#move-down').disabled = selected === config.references.length - 1;
-    $('#reference-fields').replaceChildren(
-      row(field('Page', `${path}.page`, { type: 'number', required: true }), field('Type', `${path}.kind`)),
-      field('Title (optional with a quote)', `${path}.title`),
-      field('Quote', `${path}.quote`, { type: 'textarea', rows: 4, placeholder: 'Optional passage from your reading' }),
-      field('Subtitle', `${path}.subtitle`), field('Description', `${path}.description`, { type: 'textarea' }),
-      field('Note', `${path}.note`, { type: 'textarea' }), field('Tags (one per line)', `${path}.tags`, { type: 'textarea', rows: 2, tags: true })
+    const heading = el('div', 'reference-heading-fields');
+    heading.append(field('Page', `${path}.page`, { type: 'number', required: true }), field('Title (optional)', `${path}.title`));
+    $('#reference-fields').replaceChildren(heading,
+      field('Quote (optional)', `${path}.quote`, { type: 'textarea', rows: 4, placeholder: 'A passage from the book' }),
+      field('Notes (optional)', `${path}.note`, { type: 'textarea', placeholder: 'Your notes about this reference' })
     );
+    $('#reference-details-fields').replaceChildren(
+      field('Category', `${path}.kind`), field('Subtitle', `${path}.subtitle`),
+      field('Description', `${path}.description`, { type: 'textarea' }),
+      field('Tags (one per line)', `${path}.tags`, { type: 'textarea', rows: 2, tags: true })
+    );
+    $('#reference-more').open = false;
     renderResources();
+  }
+  function renderResource(item, index) {
+    const path = `references.${selected}.resources.${index}`;
+    const name = { link: 'Link', youtube: 'YouTube video', image: 'Image' }[item.type];
+    const group = el('div', 'item reference-attachment');
+    group.dataset.resourceType = item.type;
+    const heading = el('div', 'item-heading'); heading.append(el('h4', '', name));
+    const fields = el('div', 'fields');
+    fields.append(field(`${name === 'YouTube video' ? 'YouTube' : name} URL`, `${path}.url`, {
+      type: 'url', required: true, placeholder: 'https://…',
+      hint: item.type === 'image' ? 'Use a direct image file URL, not the page containing the image.' : '',
+    }), field(item.type === 'link' ? 'Link text (optional)' : item.type === 'youtube' ? 'Video title (optional)' : 'Caption (optional)', `${path}.title`));
+    if (item.type === 'image') fields.append(field('Image description (alt text)', `${path}.alt`));
+    const details = el('details', 'item-details');
+    details.append(el('summary', '', item.type === 'link' ? 'Image preview and description' : 'More details'));
+    const extra = el('div', 'fields');
+    if (item.type === 'link') extra.append(
+      field('Preview image URL (optional)', `${path}.image`, { type: 'url', placeholder: 'https://…', hint: 'Use a direct image file URL. On Wikimedia Commons, copy the Original file link.' }),
+      field('Image description (alt text)', `${path}.alt`)
+    );
+    extra.append(field('Description (optional)', `${path}.description`, { type: 'textarea', rows: 2 }));
+    details.open = Boolean(item.description || (item.type === 'link' && (item.image || item.alt)));
+    details.append(extra); group.append(heading, fields, details);
+    return group;
+  }
+  function renderResourceControls() {
+    [...$('#resources').children].forEach((group, index) => {
+      const heading = group.querySelector('.item-heading');
+      heading.querySelector('.item-actions')?.remove();
+      itemControls(heading, index, `references.${selected}.resources`, renderResources, 'item');
+    });
   }
   function renderResources() {
     const container = $('#resources'); container.replaceChildren();
     if (selected < 0) return;
-    config.references[selected].resources.forEach((item, index) => {
-      const path = `references.${selected}.resources.${index}`;
-      const group = el('div', 'item');
-      const heading = el('div', 'item-heading'); heading.append(el('h4', '', `Resource ${index + 1}`));
-      itemControls(heading, index, `references.${selected}.resources`, renderResources, 'resource');
-      const fields = el('div', 'fields');
-      const urlField = field('Link URL', `${path}.url`, { type: 'url', required: true, placeholder: 'https://…' });
-      const imageField = field('Preview image URL (optional)', `${path}.image`, { type: 'url', placeholder: 'https://…' });
-      const altField = field('Image description / alt text', `${path}.alt`);
-      function updateTypeFields(type) {
-        // Only update labels and visibility; never replace the live inputs.
-        urlField.firstElementChild.textContent = `${type === 'youtube' ? 'YouTube URL' : type === 'image' ? 'Image URL' : 'Link URL'} *`;
-        imageField.hidden = type !== 'link';
-        imageField.querySelector('input').disabled = imageField.hidden;
-        altField.hidden = type === 'youtube';
-        altField.querySelector('input').disabled = altField.hidden;
-      }
-      const typeField = resourceTypeField(`${path}.type`, type => {
-        if (type !== 'link') { delete item.image; imageField.querySelector('input').value = ''; }
-        updateTypeFields(type);
-      });
-      fields.append(typeField, field('Title', `${path}.title`, { required: true }), urlField, imageField, altField);
-      fields.append(field('Caption', `${path}.description`, { type: 'textarea', rows: 2 }));
-      updateTypeFields(item.type);
-      group.append(heading, fields); container.append(group);
-    });
+    config.references[selected].resources.forEach((item, index) => container.append(renderResource(item, index)));
+    renderResourceControls();
   }
   function renderAll() { renderBook(); renderReferenceList(); renderReference(); }
   function replaceConfig(next, name, action = 'open file') {
@@ -274,10 +266,13 @@
     config.references.push(blankReference(lastPage)); selected = config.references.length - 1;
     $('#book-details').open = false; renderReferenceList(); renderReference(); changed(); focusPath(`references.${selected}.title`);
   });
-  $('#add-resource').addEventListener('click', () => {
+  for (const type of ['link', 'image', 'youtube']) $(`#add-${type}`).addEventListener('click', () => {
     if (selected < 0) return;
-    snapshot('add resource'); config.references[selected].resources.push(blankResource());
-    renderResources(); changed(); focusPath(`references.${selected}.resources.${config.references[selected].resources.length - 1}.title`);
+    snapshot(`add ${type === 'youtube' ? 'video' : type}`);
+    const item = blankResource(type);
+    const index = config.references[selected].resources.push(item) - 1;
+    $('#resources').append(renderResource(item, index)); renderResourceControls(); renderReferenceList(); changed();
+    focusPath(`references.${selected}.resources.${index}.url`);
   });
   $('#remove-reference').addEventListener('click', () => {
     if (selected < 0) return;

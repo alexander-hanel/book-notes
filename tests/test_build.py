@@ -126,8 +126,8 @@ class BuildTests(unittest.TestCase):
             with self.subTest(url=url), self.assertRaises(build.InputError):
                 build.youtube_id(url, "url")
 
-    def test_resource_types_and_titles_are_validated(self):
-        for resource in [{"type": "video", "title": "Hello", "url": "https://example.com"}, {"type": "link", "title": "", "url": "https://example.com"}, {"type": "youtube", "title": "Video", "url": "https://example.com"}]:
+    def test_resource_types_and_text_fields_are_validated(self):
+        for resource in [{"type": "video", "title": "Hello", "url": "https://example.com"}, {"type": "link", "title": 123, "url": "https://example.com"}, {"type": "youtube", "title": "Video", "url": "https://example.com"}]:
             self.data["references"][0]["resources"] = [resource]
             with self.subTest(resource=resource), self.assertRaises(build.InputError):
                 build.validate(self.data)
@@ -245,12 +245,43 @@ class BuildTests(unittest.TestCase):
                 self.assertEqual(article["aria-label"], "Quote on page 5")
                 self.assertIn(quote.lower(), article["data-search"])
 
-    def test_reference_requires_a_title_or_quote(self):
-        for fields in ({}, {"title": "", "quote": ""}, {"title": " \n", "quote": " \n"}):
+    def test_reference_requires_some_content(self):
+        for fields in ({}, {"title": "", "quote": ""}, {"title": " \n", "quote": " \n"}, {"note": "  ", "tags": ["tag"]}):
             with self.subTest(fields=fields):
                 self.data["references"] = [{"page": 5, **fields}]
-                with self.assertRaisesRegex(build.InputError, r"references\[0\].title or references\[0\].quote"):
+                with self.assertRaisesRegex(build.InputError, r"references\[0\] must include text"):
                     build.validate(self.data)
+
+    def test_reference_can_contain_notes_or_media_without_titles(self):
+        for content in (
+            {"note": "Notes without a title."},
+            {"description": "Context without a title."},
+            {"resources": [{"type": "link", "url": "https://example.com/article?a=1&b=2"}]},
+            {"resources": [{"type": "image", "url": "https://example.com/image.png"}]},
+            {"resources": [{"type": "youtube", "url": "https://youtu.be/KBuJqUfO4-w"}]},
+        ):
+            with self.subTest(content=content):
+                self.data["references"] = [{"page": 5, **content}]
+                ref = build.validate(self.data)["references"][0]
+                html = build.render_reference(ref, 1)
+                self.assertNotIn('<h3', html)
+                self.assertIn('aria-label="Reference on page 5"', html)
+                if ref["resources"]:
+                    self.assertEqual(ref["resources"][0]["title"], "")
+
+    def test_one_reference_renders_text_and_all_media_together(self):
+        self.data["references"] = [{"page": 5, "quote": "A passage.", "note": "My notes.", "resources": [
+            {"type": "link", "url": "https://example.com/article?a=1&b=2"},
+            {"type": "image", "url": "https://example.com/image.png", "alt": "An illustration"},
+            {"type": "youtube", "url": "https://youtu.be/KBuJqUfO4-w"},
+        ]}]
+        html = build.render_reference(build.validate(self.data)["references"][0], 1)
+        self.assertEqual(html.count('<article'), 1)
+        for value in ('A passage.', 'My notes.', 'class="resource-link"', 'class="image-resource"', 'class="video-resource"'):
+            self.assertIn(value, html)
+        self.assertIn('>https://example.com/article?a=1&amp;b=2</strong>', html)
+        self.assertIn('aria-label="Load video: YouTube video"', html)
+        self.assertNotIn('<figcaption', html)
 
     @unittest.skipUnless(importlib.util.find_spec("yaml"), "Optional PyYAML not installed")
     def test_unsafe_yaml_tags_are_rejected(self):

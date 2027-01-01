@@ -19,9 +19,11 @@ Load it with **Open file**, or copy its contents into **Paste YAML**. It is not
 the default starting book.
 
 1. Edit the book title, author, edition, description, and purchase/publisher links.
-2. Select a reference or click **Add reference**. Enter its page and a title, a
-   quote, or both. Optionally add a type, description, notes, and tags.
-3. Add resources: links, links with an image preview, YouTube videos, or images.
+2. Select a reference or click **Add reference**. Set its page, then add an optional
+   title, quote, and notes in that reference's form.
+3. Use **Add link**, **Add image**, or **Add YouTube video** inside the reference.
+   A single reference can contain any combination and any number of these items.
+   Category, subtitle, description, and tags are available under **More details**.
 4. Check the live preview. Select **Phone width** to check the narrow layout.
 5. Select **YAML config** or **HTML page**, then click **Download** or **Copy YAML** / **Copy HTML**.
 
@@ -62,7 +64,11 @@ Required fields are marked with `*`. The editor identifies invalid or incomplete
 fields and disables downloading and copying until they are fixed. During an incomplete edit, the
 preview is explicitly marked as the last valid version.
 
-Resource types use **Link**, **YouTube video**, and **Image** radio buttons.
+Each reference is one container for its text, links, images, and videos. There
+is no type picker: the add buttons create the appropriate fields directly.
+Only the page number and some content are needed; a quote, notes, or a single
+link, image, or video can stand alone without a reference title. Item titles
+are optional too. Existing YAML files and their item order are preserved.
 On touch devices, including iPads, the form and preview are stacked and the
 whole page scrolls. Input text is larger to keep editing comfortable.
 
@@ -118,8 +124,8 @@ references:
 | `book.links` | No | Links beneath the title and author; each has `label` and `url` |
 | `references` | Yes | List of references; `[]` is a valid starting point |
 | `page` | Yes | Positive integer; reader columns are sorted numerically |
-| `title` | Unless `quote` is provided | Reference title; hidden when omitted or empty |
-| `quote` | Unless `title` is provided | Quoted text, beneath the title when there is one |
+| `title` | No | Reference title; hidden when omitted or empty |
+| `quote` | No | Quoted text, beneath the title when there is one |
 | `kind` | No | Any category, such as `person`; defaults to `reference` |
 | `subtitle`, `description`, `note` | No | Additional context, in plain text |
 | `tags` | No | List of strings, included in search |
@@ -127,8 +133,10 @@ references:
 
 Repeat a page number to put references together in one column. References on the
 same page keep their source order. Quotes preserve line breaks. Omit `quote` or
-leave it empty to hide the section. A reference needs a non-empty title or quote;
-for a quote-only entry, omit `title` or leave it empty. Use YAML's `|` syntax for a multiline quote:
+leave it empty to hide the section. A reference needs some text (title, quote,
+notes, subtitle, or description) or at least one link, image, or video. For a
+quote-only or media-only entry, omit `title` or leave it empty. Use YAML's `|`
+syntax for a multiline quote:
 
 ```yaml
 quote: |
@@ -136,8 +144,10 @@ quote: |
   Second line of your quoted passage.
 ```
 
-Every resource requires `title` and an absolute HTTP or HTTPS `url`. Optional
-`description` adds a caption. `type` defaults to `link`:
+Every item in `resources` requires an absolute HTTP or HTTPS `url`. Its `title`
+and `description` are optional. An untitled link displays its URL, an untitled
+video uses the label “YouTube video,” and an image can be shown without a
+caption. `type` defaults to `link`:
 
 - `link`: A website, article, PDF, or other destination. Add `image` with a direct
   image URL to display a preview card. Clicking the card opens the destination.
@@ -265,6 +275,6 @@ BOOK_NOTES_BROWSER=webkit python3 tests/editor_browser_smoke.py
 ```
 
 Set `BOOK_NOTES_CHROMIUM` to use an existing Chromium executable. Browser checks
-include desktop/mobile/tablet layouts, resource type changes, URL focus and caret
+include desktop/mobile/tablet layouts, adding mixed content to a reference, URL focus and caret
 position, file import/export, previews, validation, and
 operation from local HTML files. Generated test artifacts go in `output/`.

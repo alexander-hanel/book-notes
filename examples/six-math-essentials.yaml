@@ -1,0 +1,104 @@
+# Original working example, preserved separately from the default sample.
+# Book details and references.
+# Fill in quote with text from your reading; empty quotes are hidden.
+book:
+  title: Six Math Essentials
+  author: Terrence Tao
+  links:
+    - label: Publisher and buying options
+      url: https://us.macmillan.com/books/9780374621797/sixmathessentials/
+# References are sorted by page automatically. Entries on the same page
+# appear together, in the order you write them here.
+references:
+  - page: 9
+    title: Thales of Miletus
+    quote: ""
+    resources:
+      - type: link
+        title: Thales of Miletus
+        url: https://en.wikipedia.org/wiki/Thales_of_Miletus
+        # Optional image preview. Source: https://commons.wikimedia.org/wiki/File:Thales.jpg
+        image: https://upload.wikimedia.org/wikipedia/commons/4/45/Thales.jpg
+        alt: An engraved portrait of Thales of Miletus
+        description: Wikipedia page
+      - type: link
+        title: Thales of Miletus
+        url: https://assets.press.princeton.edu/chapters/s10065.pdf
+        description: Princeton Press [PDF]
+
+  - page: 25
+    title: Charles Babbage
+    quote: ""
+    kind: person
+    subtitle: Mathematician & inventor · 1791–1871
+    description: >-
+      Before electronic computers, Babbage imagined calculation carried out
+      by intricate arrangements of gears. His engines made that idea tangible.
+    tags: [invention, engineering]
+    resources:
+      - type: link
+        title: The mind behind the machine
+        url: https://www.computerhistory.org/babbage/charlesbabbage/
+      - type: youtube
+        title: The Difference Engine in motion
+        url: https://www.youtube.com/watch?v=KBuJqUfO4-w
+        description: A demonstration from the Computer History Museum.
+
+  - page: 48
+    title: The Analytical Engine
+    quote: ""
+    kind: invention
+    subtitle: A design ahead of its time
+    description: >-
+      A plan for a general-purpose mechanical computer. Its design separated
+      storage from processing and used punched cards to supply instructions.
+    note: Follow the thread back to page 5. This is the machine that inspired Lovelace’s notes.
+    tags: [machines, programming]
+    resources:
+      - type: link
+        title: Two engines, two ambitions
+        url: https://www.computerhistory.org/babbage/engines/
+        description: Explore the Difference Engine and the Analytical Engine.
+
+  - page: 48
+    title: The Jacquard loom
+    quote: ""
+    kind: invention
+    subtitle: Patterns become instructions
+    description: >-
+      Punched cards controlled complex woven patterns. The same idea helped
+      inspire a way to provide instructions to Babbage’s Analytical Engine.
+    tags: [textiles, punched cards]
+    resources:
+      - type: link
+        title: From weaving to computing
+        url: https://en.wikipedia.org/wiki/Jacquard_machine
+
+  - page: 76
+    title: Grace Hopper
+    quote: ""
+    kind: person
+    subtitle: Computer scientist · 1906–1992
+    description: >-
+      A pioneer of programming languages and compilers, Hopper helped make
+      programming more accessible through languages closer to human expression.
+    note: How does the language of a tool change who can use it?
+    tags: [languages, people]
+    resources:
+      - type: link
+        title: A life in computing
+        url: https://en.wikipedia.org/wiki/Grace_Hopper
+
+  - page: 112
+    title: Turning the handle
+    quote: ""
+    kind: concept
+    subtitle: A calculation, one step at a time
+    description: >-
+      The Difference Engine used repeated addition to calculate tables.
+      Following its mechanism is a way to see a procedure become a physical process.
+    tags: [mathematics, mechanisms]
+    resources:
+      - type: link
+        title: How the Difference Engine works
+        url: https://www.computerhistory.org/babbage/howitworks/

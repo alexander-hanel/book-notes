@@ -96,8 +96,6 @@ def validate(data):
         result = {"page": page}
         for key in ("title", "quote", "kind", "subtitle", "description", "note"):
             result[key] = text_field(ref, key, path, required=key == "kind", default="reference" if key == "kind" else "")
-        if not result["title"] and not result["quote"]:
-            raise InputError(f"{path}.title or {path}.quote must be a non-empty string.")
         tags = ref.get("tags", [])
         if not isinstance(tags, list) or any(not isinstance(tag, str) or not tag.strip() for tag in tags):
             raise InputError(f"{path}.tags must be a list of non-empty strings.")
@@ -109,7 +107,7 @@ def validate(data):
         for resource_index, resource in enumerate(resources):
             rpath = f"{path}.resources[{resource_index}]"
             check_keys(resource, {"type", "title", "url", "description", "alt", "image"}, rpath)
-            item = {key: text_field(resource, key, rpath, required=key in {"title", "url"}, default="link" if key == "type" else "") for key in ("type", "title", "url", "description", "alt", "image")}
+            item = {key: text_field(resource, key, rpath, required=key == "url", default="link" if key == "type" else "") for key in ("type", "title", "url", "description", "alt", "image")}
             if item["type"] not in {"link", "youtube", "image"}:
                 raise InputError(f"{rpath}.type must be link, youtube, or image.")
             item["url"] = safe_url(item["url"], f"{rpath}.url")
@@ -120,6 +118,8 @@ def validate(data):
             if item["type"] == "youtube":
                 item["video_id"] = youtube_id(item["url"], f"{rpath}.url")
             result["resources"].append(item)
+        if not any(result[key] for key in ("title", "quote", "subtitle", "description", "note")) and not result["resources"]:
+            raise InputError(f"{path} must include text, a link, an image, or a video.")
         normalized["references"].append(result)
     normalized["references"].sort(key=lambda ref: ref["page"])
     return normalized
@@ -148,7 +148,8 @@ def external_link(url, body, class_name=""):
 
 
 def render_resource(resource):
-    title = escape(resource["title"])
+    display_title = resource["title"] or {"youtube": "YouTube video", "image": "Image"}.get(resource["type"], resource["url"])
+    title = escape(display_title)
     description = f'<span class="resource-description">{escape(resource["description"])}</span>' if resource["description"] else ""
     domain = escape(urlsplit(resource["url"]).hostname.removeprefix("www."))
     if resource["type"] == "youtube":
@@ -164,11 +165,12 @@ def render_resource(resource):
             <div class="video-caption">{external_link(resource["url"], 'Watch on YouTube <span aria-hidden="true">↗</span>')}{description}</div>
           </div>'''
     if resource["type"] == "image":
-        alt = escape(resource["alt"] or resource["title"])
+        alt = escape(resource["alt"] or display_title)
         body = f'<img src="{escape(resource["url"])}" alt="{alt}" loading="lazy" referrerpolicy="no-referrer">'
-        return f'<figure class="image-resource">{external_link(resource["url"], body)}<figcaption>{title}{description}</figcaption></figure>'
+        caption = f'<figcaption>{escape(resource["title"])}{description}</figcaption>' if resource["title"] or description else ""
+        return f'<figure class="image-resource">{external_link(resource["url"], body)}{caption}</figure>'
     if resource["image"]:
-        alt = escape(resource["alt"] or resource["title"])
+        alt = escape(resource["alt"] or display_title)
         return external_link(resource["url"], f'''<span class="link-preview-image">
           <img src="{escape(resource["image"])}" alt="{alt}" loading="lazy" decoding="async" referrerpolicy="no-referrer">
         </span><span class="link-preview-caption"><span class="resource-domain">{domain}</span>
@@ -191,7 +193,7 @@ def render_reference(ref, number):
     note = f'<aside class="reading-note"><span>Note</span><p>{escape(ref["note"])}</p></aside>' if ref["note"] else ""
     kind = f'<p class="kind-label">{escape(ref["kind"])}</p>' if ref["kind"] != "reference" else ""
     title = f'<h3 id="ref-{number}">{escape(ref["title"])}</h3>' if ref["title"] else ""
-    label = f'aria-labelledby="ref-{number}"' if ref["title"] else f'aria-label="Quote on page {ref["page"]}"'
+    label = f'aria-labelledby="ref-{number}"' if ref["title"] else f'aria-label="{"Quote" if ref["quote"] else "Reference"} on page {ref["page"]}"'
     return f'''<article class="reference-card" data-kind="{escape(ref["kind"])}" data-search="{search}" {label}>
         {kind}{title}{quote}{subtitle}{description}
         {f'<div class="resources">{resources}</div>' if resources else ''}{note}

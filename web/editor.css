@@ -32,14 +32,9 @@ summary { cursor: pointer; font-weight: 600; font-size: 16px; padding-bottom: 15
 .fields { display: grid; gap: 13px; }
 .field { display: grid; gap: 5px; min-width: 0; }
 .field > span { font-size: 12px; font-weight: 500; }
-.resource-type-field { border: 0; padding: 0; margin: 0; min-width: 0; }
-.resource-type-field legend { padding: 0; margin-bottom: 6px; font-size: 12px; font-weight: 500; }
-.resource-types { display: flex; flex-wrap: wrap; gap: 8px; }
-.resource-type-choice { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px; border: 1px solid #cbd2c9; border-radius: 4px; font-size: 12px; cursor: pointer; }
-.resource-type-choice.is-selected { background: #edf2e9; border-color: #63836a; }
-.resource-type-choice input { flex: none; width: 16px; height: 16px; margin: 0; padding: 0; accent-color: #315a43; cursor: pointer; }
+.field-hint { color: #657060; font-size: 11px; line-height: 1.5; }
 .required { color: #9b3528; }
-.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.reference-heading-fields { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 12px; }
 .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 20px 0 10px; }
 .section-heading button, .reference-actions button, .item-actions button { padding: 6px 9px; font-size: 11px; }
 .hint { color: #657060; font-size: 11px; line-height: 1.6; margin-bottom: 12px; }
@@ -48,7 +43,18 @@ summary { cursor: pointer; font-weight: 600; font-size: 16px; padding-bottom: 15
 .reference-list { display: grid; gap: 5px; max-height: 220px; overflow-y: auto; padding: 3px; margin: 0 -3px; }
 .reference-list button { text-align: left; overflow-wrap: anywhere; font-size: 12px; }
 .reference-list button[aria-current] { background: #edf2e9; border-color: #63836a; }
-.reference-actions { display: flex; gap: 6px; margin-bottom: 10px; }
+.reference-editor { margin-top: 18px; padding: 16px; border: 1px solid #cbd2c9; border-radius: 5px; }
+.reference-editor > .section-heading { margin-top: 0; }
+.reference-attachments { margin-top: 20px; padding-top: 16px; border-top: 1px solid #dce1d9; }
+.reference-attachments h4 { margin: 0 0 10px; font-size: 13px; font-weight: 600; }
+.attachment-actions, .reference-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.attachment-actions button { min-height: 36px; font-size: 12px; }
+.reference-actions { margin: 18px 0 8px; }
+.reference-more { margin-top: 18px; padding-top: 14px; border-top: 1px solid #dce1d9; }
+.reference-more > summary, .item-details > summary { font-size: 12px; padding-bottom: 0; }
+.reference-more[open] > summary, .item-details[open] > summary { padding-bottom: 12px; }
+.reference-order-hint { margin-bottom: 0; }
+.item-details { margin-top: 12px; }
 .item { border: 1px solid #dce1d9; border-radius: 4px; padding: 13px; margin-top: 12px; }
 .item-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .item-heading h4 { margin: 0; font-size: 12px; font-weight: 600; }
@@ -78,5 +84,6 @@ summary { cursor: pointer; font-weight: 600; font-size: 16px; padding-bottom: 15
   .preview-pane { padding: 18px 12px; border-top: 1px solid #dce1d9; height: 650px; }
   .file-actions { width: 100%; } .file-actions select { flex: 1; min-width: 120px; }
   input, textarea, select, .file-actions select, .preview-heading select, .config-dialog textarea { font-size: 16px; }
-  .resource-type-choice { min-height: 44px; font-size: 14px; }
+  .attachment-actions button, .reference-actions button { min-height: 44px; }
+  .reference-editor { padding: 14px; }
 }

@@ -30,22 +30,33 @@
       <details id="book-details" open>
         <summary>Book details</summary>
         <div id="book-fields" class="fields"></div>
-        <div class="section-heading"><h3>Book links</h3><button type="button" id="add-book-link">Add link</button></div>
+        <div class="section-heading"><h3>Purchase and publisher links</h3><button type="button" id="add-book-link">Add book link</button></div>
         <p class="hint">Purchase, publisher, or library links shown below the author.</p>
         <div id="book-links"></div>
       </details>
       <section class="reference-section" aria-labelledby="reference-list-title">
         <div class="section-heading"><h2 id="reference-list-title">References <span id="reference-count"></span></h2><button type="button" id="add-reference">Add reference</button></div>
         <div class="reference-list" id="reference-list" aria-label="Choose a reference"></div>
-        <p id="no-references" class="hint">Add a reference with a page number, quote, and any related links.</p>
-        <section id="reference-editor" hidden aria-labelledby="selected-reference-title">
-          <div class="section-heading"><h3 id="selected-reference-title">Edit reference</h3><button type="button" id="remove-reference" class="danger">Remove</button></div>
-          <div class="reference-actions"><button type="button" id="move-up">Move up</button><button type="button" id="move-down">Move down</button><button type="button" id="duplicate-reference">Duplicate</button></div>
-          <p class="hint">Pages are sorted numerically. Move changes the order of references on the same page.</p>
-          <p class="hint">Enter a title, a quote, or both.</p>
+        <p id="no-references" class="hint">Add a reference, choose its page, and include any text, links, images, or videos.</p>
+        <section id="reference-editor" class="reference-editor" hidden aria-labelledby="selected-reference-title">
+          <div class="section-heading"><h3 id="selected-reference-title">Reference</h3><button type="button" id="remove-reference" class="danger">Remove reference</button></div>
+          <p class="hint">Everything below belongs to this reference. Fill in the parts you need.</p>
           <div id="reference-fields" class="fields"></div>
-          <div class="section-heading"><h3>Resources</h3><button type="button" id="add-resource">Add resource</button></div>
-          <div id="resources"></div>
+          <section class="reference-attachments" aria-labelledby="attachments-title">
+            <h4 id="attachments-title">Add to this reference</h4>
+            <div class="attachment-actions" role="group" aria-label="Add content to this reference">
+              <button type="button" id="add-link">Add link</button>
+              <button type="button" id="add-image">Add image</button>
+              <button type="button" id="add-youtube">Add YouTube video</button>
+            </div>
+            <div id="resources"></div>
+          </section>
+          <details id="reference-more" class="reference-more">
+            <summary>More details</summary>
+            <div id="reference-details-fields" class="fields"></div>
+          </details>
+          <div class="reference-actions"><button type="button" id="move-up">Move up</button><button type="button" id="move-down">Move down</button><button type="button" id="duplicate-reference">Duplicate reference</button></div>
+          <p class="hint reference-order-hint">References are sorted by page. Move up or down to reorder entries on the same page.</p>
         </section>
       </section>
     </section>

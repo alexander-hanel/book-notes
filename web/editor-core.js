@@ -64,7 +64,6 @@
       if (!validPage) throw Error(`${path}.page must be a positive integer.`);
       const result = { page: ref.page };
       for (const key of ['title', 'quote', 'kind', 'subtitle', 'description', 'note']) result[key] = text(ref, key, path, key === 'kind', key === 'kind' ? 'reference' : '', draft);
-      if (!draft && !result.title && !result.quote) throw Error(`${path}.title or ${path}.quote must be a non-empty string.`);
       result.tags = list(own(ref, 'tags') ? ref.tags : [], `${path}.tags`).map(tag => {
         if (typeof tag !== 'string' || (!draft && !tag.trim())) throw Error(`${path}.tags must contain non-empty strings.`);
         return draft ? tag : tag.trim();
@@ -73,7 +72,7 @@
         const rpath = `${path}.resources[${resourceIndex}]`;
         keys(resource, ['type', 'title', 'url', 'description', 'alt', 'image'], rpath);
         const item = {};
-        for (const key of ['type', 'title', 'url', 'description', 'alt']) item[key] = text(resource, key, rpath, ['title', 'url'].includes(key), key === 'type' ? 'link' : '', draft);
+        for (const key of ['type', 'title', 'url', 'description', 'alt']) item[key] = text(resource, key, rpath, key === 'url', key === 'type' ? 'link' : '', draft);
         if (!['link', 'youtube', 'image'].includes(item.type)) throw Error(`${rpath}.type must be link, youtube, or image.`);
         if (!draft) safeURL(item.url, `${rpath}.url`);
         if (own(resource, 'image')) {
@@ -84,6 +83,7 @@
         if (!draft && item.type === 'youtube') youtubeId(item.url, `${rpath}.url`);
         return item;
       });
+      if (!draft && !['title', 'quote', 'subtitle', 'description', 'note'].some(key => result[key]) && !result.resources.length) throw Error(`${path} must include text, a link, an image, or a video.`);
       return result;
     });
     return { book, references };
@@ -138,17 +138,18 @@
     return `<a class="${className}" href="${escape(url)}" target="_blank" rel="noopener noreferrer">${body}</a>`;
   }
   function resourceHTML(item) {
-    const title = escape(item.title);
+    const displayTitle = item.title || ({ youtube: 'YouTube video', image: 'Image' }[item.type] || item.url);
+    const title = escape(displayTitle);
     const description = item.description ? `<span class="resource-description">${escape(item.description)}</span>` : '';
     const domain = escape(new URL(item.url).hostname.replace(/^www\./, ''));
     if (item.type === 'youtube') return `<div class="video-resource"><div class="video-stage" data-video-id="${youtubeId(item.url, 'Video URL')}"><button class="video-play js-only" type="button" aria-label="Load video: ${title}" data-title="${title}"><span class="play-symbol" aria-hidden="true">▶</span><strong>${title}</strong><span class="video-action">Load video</span></button><noscript><p>${title}</p></noscript></div><div class="video-caption">${link(item.url, 'Watch on YouTube <span aria-hidden="true">↗</span>')}${description}</div></div>`;
-    if (item.type === 'image') return `<figure class="image-resource">${link(item.url, `<img src="${escape(item.url)}" alt="${escape(item.alt || item.title)}" loading="lazy" referrerpolicy="no-referrer">`)}<figcaption>${title}${description}</figcaption></figure>`;
-    if (item.image) return link(item.url, `<span class="link-preview-image"><img src="${escape(item.image)}" alt="${escape(item.alt || item.title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="link-preview-caption"><span class="resource-domain">${domain}</span><strong>${title}</strong>${description}</span>`, 'link-preview');
+    if (item.type === 'image') return `<figure class="image-resource">${link(item.url, `<img src="${escape(item.url)}" alt="${escape(item.alt || displayTitle)}" loading="lazy" referrerpolicy="no-referrer">`)}${item.title || description ? `<figcaption>${escape(item.title)}${description}</figcaption>` : ''}</figure>`;
+    if (item.image) return link(item.url, `<span class="link-preview-image"><img src="${escape(item.image)}" alt="${escape(item.alt || displayTitle)}" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span><span class="link-preview-caption"><span class="resource-domain">${domain}</span><strong>${title}</strong>${description}</span>`, 'link-preview');
     return link(item.url, `<span class="resource-copy"><span class="resource-domain">${domain}</span><strong>${title}</strong>${description}</span><span class="resource-arrow" aria-hidden="true">↗</span>`, 'resource-link');
   }
   function referenceHTML(ref, number) {
     const search = [ref.page, ref.title, ref.quote, ref.kind, ref.subtitle, ref.description, ref.note, ...ref.tags, ...ref.resources.flatMap(r => [r.title, r.description, r.url])].join(' ').toLowerCase();
-    const label = ref.title ? `aria-labelledby="ref-${number}"` : `aria-label="Quote on page ${ref.page}"`;
+    const label = ref.title ? `aria-labelledby="ref-${number}"` : `aria-label="${ref.quote ? 'Quote' : 'Reference'} on page ${ref.page}"`;
     return `<article class="reference-card" data-kind="${escape(ref.kind)}" data-search="${escape(search)}" ${label}>
       ${ref.kind === 'reference' ? '' : `<p class="kind-label">${escape(ref.kind)}</p>`}${ref.title ? `<h3 id="ref-${number}">${escape(ref.title)}</h3>` : ''}${ref.quote ? `<blockquote class="reference-quote"><p>${escape(ref.quote)}</p></blockquote>` : ''}${ref.subtitle ? `<p class="subtitle">${escape(ref.subtitle)}</p>` : ''}${ref.description ? `<p class="description">${escape(ref.description)}</p>` : ''}
       ${ref.resources.length ? `<div class="resources">${ref.resources.map(resourceHTML).join('')}</div>` : ''}${ref.note ? `<aside class="reading-note"><span>Note</span><p>${escape(ref.note)}</p></aside>` : ''}

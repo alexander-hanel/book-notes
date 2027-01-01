@@ -98,13 +98,54 @@ test('quotes accept absent or empty titles and survive YAML and HTML exports wit
   }
 });
 
-test('a reference needs a title or quote, while drafts can remain incomplete', () => {
-  for (const fields of [{}, { title: '', quote: '' }, { title: '  \n', quote: '  \n' }]) {
+test('a reference needs content, while drafts can remain incomplete', () => {
+  for (const fields of [{}, { title: '', quote: '' }, { title: '  \n', quote: '  \n' }, { note: '  ', tags: ['tag'] }]) {
     const data = { book: { title: 'Quotes' }, references: [{ page: 5, ...fields }] };
-    assert.throws(() => core.normalize(data), /references\[0\].title or references\[0\].quote/);
-    assert.throws(() => core.serialize(data, yaml), /title or/);
+    assert.throws(() => core.normalize(data), /references\[0\] must include text/);
+    assert.throws(() => core.serialize(data, yaml), /must include text/);
     assert.doesNotThrow(() => core.normalize(data, { draft: true }));
   }
+});
+
+test('references accept notes or media without a title and render useful labels', () => {
+  for (const content of [
+    { note: 'Notes without a title.' }, { description: 'Context without a title.' },
+    { resources: [{ type: 'link', url: 'https://example.com/article?a=1&b=2' }] },
+    { resources: [{ type: 'image', url: 'https://example.com/image.png' }] },
+    { resources: [{ type: 'youtube', url: 'https://youtu.be/KBuJqUfO4-w' }] },
+  ]) {
+    const data = { book: { title: 'Notes' }, references: [{ page: 5, ...content }] };
+    const exported = core.serialize(data, yaml);
+    assert.deepEqual(core.parse(exported, yaml), core.normalize(data));
+    const card = core.renderHTML(data, assets).match(/<article class="reference-card"[\s\S]*?<\/article>/)[0];
+    assert.match(card, /aria-label="Reference on page 5"/);
+    assert.ok(!card.includes('<h3'));
+    if (content.resources?.[0].type === 'link') assert.match(card, />https:\/\/example.com\/article\?a=1&amp;b=2<\/strong>/);
+    if (content.resources?.[0].type === 'youtube') assert.match(card, /aria-label="Load video: YouTube video"/);
+    if (content.resources?.[0].type === 'image') assert.ok(!card.includes('<figcaption'));
+  }
+});
+
+test('one reference combines quotes, notes, links, images and videos across YAML, HTML and Python', () => {
+  const data = { book: { title: 'Combined notes' }, references: [{ page: 5, quote: 'A passage.\nAnother line.', note: 'My notes.', resources: [
+    { type: 'link', url: 'https://example.com/article' },
+    { type: 'image', url: 'https://example.com/image.png', alt: 'An illustration' },
+    { type: 'youtube', url: 'https://youtu.be/KBuJqUfO4-w' },
+  ] }] };
+  const exported = core.serialize(data, yaml);
+  assert.deepEqual(core.parse(exported, yaml), core.normalize(data));
+  const html = core.renderHTML(data, assets);
+  const card = html.match(/<article class="reference-card"[\s\S]*?<\/article>/)[0];
+  for (const value of ['A passage.', 'My notes.', 'class="resource-link"', 'class="image-resource"', 'class="video-resource"']) assert.ok(card.includes(value));
+  assert.equal((html.match(/<article class="reference-card"/g) || []).length, 1);
+  assert.deepEqual(core.normalize(JSON.parse(html.match(/id="book-config">([\s\S]*?)<\/script>/)[1])), core.normalize(data));
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'book-content-test-'));
+  try {
+    const input = path.join(temp, 'notes.yaml'); fs.writeFileSync(input, exported);
+    const result = spawnSync('python3', ['-c', 'import sys,build; from pathlib import Path; data=build.load_data(Path(sys.argv[1])); print(build.render(data))', input], { cwd: root, encoding: 'utf8', timeout: 10000 });
+    assert.equal(result.status, 0, result.stderr);
+    for (const value of ['A passage.', 'My notes.', 'class="resource-link"', 'class="image-resource"', 'class="video-resource"']) assert.ok(result.stdout.includes(value));
+  } finally { fs.rmSync(temp, { recursive: true, force: true }); }
 });
 
 test('malformed configs and unsafe URLs fail with the field to fix', () => {
